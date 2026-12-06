@@ -3,7 +3,7 @@
 ## Current status
 - Current milestone: M2 — Engine
 - Current milestone: M4 — API and map
-- Next step: M4.1 Trip service
+- Next step: M4.2 API endpoint
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -19,7 +19,8 @@
 - M2.3 exact fuel optimizer, purchase amounts and randomized LP verification — 1024abd
 - M3.1 HTTP limiter, OSRM client, error mapping and request tests — 2244c55
 - M3.2 recorded OSRM fixtures and fixture loader — 299f29a
-- M3.3 local/coordinate/Nominatim location resolver with caching and tests — pending commit
+- M3.3 local/coordinate/Nominatim location resolver with caching and tests — 20882e1
+- M4.1 trip orchestration, fuel-plan response and GeoJSON map core — pending commit
 
 ## Deviations from the plan
 
