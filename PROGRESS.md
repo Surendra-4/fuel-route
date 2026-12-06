@@ -1,8 +1,8 @@
 # Progress
 
 ## Current status
-- Current milestone: M1 — Data
-- Next step: M2.1 Geometry
+- Current milestone: M2 — Engine
+- Next step: M2.2 Station index and matching
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -12,7 +12,8 @@
 - M1.2 Place and FuelStation models, admin and initial migration — 21ed3b1
 - M1.3 GeoNames place builder and committed US place table — 02734af
 - M1.4 transactional place loader — 7759192
-- M1.5 station loader with duplicate-price averaging and rollback checks — pending commit
+- M1.5 station loader with duplicate-price averaging and rollback checks — 53886de
+- M2.1 geometry decoding, distance calculations and resampling — pending commit
 
 ## Deviations from the plan
 
@@ -20,3 +21,5 @@
 
 ## Milestone self-checks
 - M0: Django 6.1.4 is the current PyPI release in the 6.1 line. The project skeleton passes `manage.py check`, migrations, and the settings smoke check. No gaps found.
+
+- M1: Recreated the SQLite database from scratch, ran migrations, loaded 29,540 places and 6,626 stations, and ran the full 10-test suite. Counts and duplicate-price checks match the plan. No gaps found.
