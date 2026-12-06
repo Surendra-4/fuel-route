@@ -1,8 +1,8 @@
-from django.test import TestCase
+from planner.tests.base import PlannerTestCase
 from django.urls import reverse
 
 
-class MapPageTests(TestCase):
+class MapPageTests(PlannerTestCase):
     def test_map_page_assets_and_form(self):
         response = self.client.get("/map/")
         body = response.content.decode()
