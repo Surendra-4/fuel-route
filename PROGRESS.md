@@ -2,7 +2,7 @@
 
 ## Current status
 - Current milestone: M2 — Engine
-- Next step: M3.2 Record OSRM fixtures
+- Next step: M3.3 Location resolver
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -16,7 +16,8 @@
 - M2.1 geometry decoding, distance calculations and resampling — e3d7f37
 - M2.2 station index, corridor matching and planner errors — 32eadca
 - M2.3 exact fuel optimizer, purchase amounts and randomized LP verification — 1024abd
-- M3.1 HTTP limiter, OSRM client, error mapping and request tests — pending commit
+- M3.1 HTTP limiter, OSRM client, error mapping and request tests — 2244c55
+- M3.2 recorded OSRM fixtures and fixture loader — pending commit
 
 ## Deviations from the plan
 

@@ -37,3 +37,13 @@ def osrm_body(distance_m, duration_s, geometry, snap=(10.0, 10.0)):
         "routes": [{"distance": distance_m, "duration": duration_s, "geometry": geometry}],
         "waypoints": [{"distance": snap[0]}, {"distance": snap[1]}],
     }
+
+
+def load_fixture(name: str):
+    """Load a recorded OSRM JSON response from the test fixtures directory."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).parent / "fixtures" / name
+    with path.open(encoding="utf-8") as source:
+        return json.load(source)
