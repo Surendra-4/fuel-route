@@ -2,7 +2,7 @@
 
 ## Current status
 - Current milestone: M2 — Engine
-- Next step: M3.1 HTTP helpers and routing client
+- Next step: M3.2 Record OSRM fixtures
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -15,7 +15,8 @@
 - M1.5 station loader with duplicate-price averaging and rollback checks — 53886de
 - M2.1 geometry decoding, distance calculations and resampling — e3d7f37
 - M2.2 station index, corridor matching and planner errors — 32eadca
-- M2.3 exact fuel optimizer, purchase amounts and randomized LP verification — pending commit
+- M2.3 exact fuel optimizer, purchase amounts and randomized LP verification — 1024abd
+- M3.1 HTTP limiter, OSRM client, error mapping and request tests — pending commit
 
 ## Deviations from the plan
 
