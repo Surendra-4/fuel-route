@@ -2,7 +2,8 @@
 
 ## Current status
 - Current milestone: M2 — Engine
-- Next step: M3.3 Location resolver
+- Current milestone: M4 — API and map
+- Next step: M4.1 Trip service
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -17,7 +18,8 @@
 - M2.2 station index, corridor matching and planner errors — 32eadca
 - M2.3 exact fuel optimizer, purchase amounts and randomized LP verification — 1024abd
 - M3.1 HTTP limiter, OSRM client, error mapping and request tests — 2244c55
-- M3.2 recorded OSRM fixtures and fixture loader — pending commit
+- M3.2 recorded OSRM fixtures and fixture loader — 299f29a
+- M3.3 local/coordinate/Nominatim location resolver with caching and tests — pending commit
 
 ## Deviations from the plan
 
@@ -28,3 +30,4 @@
 
 - M1: Recreated the SQLite database from scratch, ran migrations, loaded 29,540 places and 6,626 stations, and ran the full 10-test suite. Counts and duplicate-price checks match the plan. No gaps found.
 - M2: Geometry, station matching and the exact optimizer are implemented. The full 29-test suite passes, including randomized LP comparisons and the speed check. Neither geometry.py nor optimizer.py imports Django.
+- M3: OSRM client, recorded fixtures and location resolver are implemented. The full 40-test suite passes with network calls blocked by PlannerTestCase. Fixture distances and the 34,824-point New York geometry match the plan.
