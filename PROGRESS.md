@@ -26,7 +26,7 @@
 - M5.2 named edge case coverage — 8e4f50c
 - M6.1 README with setup, operation, attribution and limitations — 104a523 + 4a6c99c
 - M6.2 Postman v2.1 collection with seven requests — 2c307cc + dcdc1ec
-- M6.3 final verification and fresh-clone run — pending commit
+- M6.3 final verification and fresh-clone run — 35485fb
 
 ## Deviations from the plan
 
@@ -39,4 +39,4 @@
 - M3: OSRM client, recorded fixtures and location resolver pass with all test network calls blocked. Fixture distances and the 34,824-point New York geometry match the plan.
 - M4: Trip orchestration, API endpoint and map page pass the full automated checks. Inline JavaScript passes `node --check`. The map was not opened in a browser, so visual behavior is verified by automated page tests and script syntax only.
 - M5: New York to Los Angeles core processing measured 0.012–0.030 seconds, with 5,599 line points and a 135,884-byte plan. The full 57-test suite passes.
-- M6: PyPI remains at Django 6.1.4. A fresh clone completed `uv sync`, migrations, both data loaders and all 57 tests. Clone API checks gave one routing call and a cache miss on the first Chicago to Dallas request, then zero routing calls and a cache hit on the repeat. The clone map page returned 200 and the root returned 302 to `/map/`. The browser visual check was not available.
+- M6: PyPI remains at Django 6.1.4. A fresh clone completed `uv sync`, migrations, both data loaders and all 57 tests. Clone API checks gave one routing call and a cache miss on the first Chicago to Dallas request, then zero routing calls and a cache hit on the repeat. All four documented examples were exercised twice in the clone with the same 1-to-0 miss-to-hit transition. The clone map page returned 200 and the root returned 302 to `/map/`. The browser visual check was not available.
