@@ -26,6 +26,8 @@
 - M4.3 Leaflet map page, safe DOM rendering and root redirect — 8c564d8 + 6770fa2
 - M5.1 performance budget test and measured route timings — eff3138
 - M5.2 named edge case coverage — 8e4f50c
+- M6.1 README with setup, operation, attribution and limitations — 104a523
+- M6.2 Postman v2.1 collection with seven requests — 2c307cc + dcdc1ec
 
 ## Deviations from the plan
 
