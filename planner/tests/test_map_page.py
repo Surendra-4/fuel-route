@@ -1,0 +1,22 @@
+from django.test import TestCase
+from django.urls import reverse
+
+
+class MapPageTests(TestCase):
+    def test_map_page_assets_and_form(self):
+        response = self.client.get("/map/")
+        body = response.content.decode()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="map"', body)
+        self.assertIn("sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=", body)
+        self.assertIn("sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=", body)
+        self.assertIn("tile.openstreetmap.org", body)
+        self.assertIn("/api/route/", body)
+        self.assertNotIn("innerHTML", open("planner/templates/planner/map.html").read())
+
+    def test_root_redirects_and_query_is_escaped(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/map/")
+        body = self.client.get("/map/?start=<script>alert(1)</script>&finish=x").content.decode()
+        self.assertNotIn("<script>alert(1)</script>", body)

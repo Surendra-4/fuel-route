@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel Route Planner</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17211b; background: #f3f5f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    header { height: 64px; display: flex; align-items: center; gap: 20px; padding: 10px 18px; background: #173c2a; color: #fff; }
+    header h1 { margin: 0; font-size: 19px; letter-spacing: .01em; white-space: nowrap; }
+    form { display: flex; flex: 1; gap: 8px; align-items: center; }
+    input { min-width: 0; flex: 1; border: 1px solid #b9c9bf; border-radius: 5px; padding: 9px 11px; font-size: 14px; }
+    button { border: 0; border-radius: 5px; padding: 10px 15px; background: #e3b341; color: #17211b; font-weight: 700; cursor: pointer; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: calc(100vh - 64px); }
+    #map { min-height: calc(100vh - 64px); }
+    aside { padding: 18px; background: #fff; overflow: auto; }
+    .status { padding: 10px; border-radius: 5px; background: #f0f3f1; font-size: 13px; }
+    .status.error { background: #fce7e4; color: #9c2f25; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+    .metric { padding: 10px; border: 1px solid #dfe7e1; border-radius: 5px; }
+    .metric span { display: block; color: #637269; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    .metric strong { display: block; margin-top: 3px; font-size: 17px; }
+    h2 { margin: 18px 0 8px; font-size: 15px; }
+    ul { margin: 0; padding-left: 18px; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 4px; border-bottom: 1px solid #e3e9e4; text-align: left; vertical-align: top; }
+    th { color: #637269; font-weight: 600; }
+    .leaflet-div-icon { background: #173c2a; border: 2px solid #fff; border-radius: 50%; color: #fff; font-weight: 700; text-align: center; line-height: 26px; box-shadow: 0 1px 5px #0006; }
+    @media (max-width: 800px) { header { height: auto; flex-wrap: wrap; } form { flex-basis: 100%; } main { display: block; } #map { height: 60vh; min-height: 360px; } aside { min-height: 40vh; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fuel Route Planner</h1>
+    <form method="get">
+      <input type="text" name="start" placeholder="Start, e.g. Chicago, IL" value="{{ start }}">
+      <input type="text" name="finish" placeholder="Finish, e.g. Dallas, TX" value="{{ finish }}">
+      <button type="submit">Plan route</button>
+    </form>
+  </header>
+  <main>
+    <div id="map" aria-label="Route map"></div>
+    <aside>
+      <div id="status" class="status">Enter a start and finish to plan a route.</div>
+      <section id="summary" hidden>
+        <div class="metrics">
+          <div class="metric"><span>Distance</span><strong id="distance">—</strong></div>
+          <div class="metric"><span>Drive time</span><strong id="duration">—</strong></div>
+          <div class="metric"><span>Total gallons</span><strong id="gallons">—</strong></div>
+          <div class="metric"><span>Fuel cost</span><strong id="cost">—</strong></div>
+          <div class="metric"><span>Stops</span><strong id="stop-count">—</strong></div>
+        </div>
+        <h2>Warnings</h2>
+        <ul id="warnings"></ul>
+        <div id="plan"></div>
+        <p id="meta" class="status"></p>
+      </section>
+    </aside>
+  </main>
+  {{ api_url|json_script:"api-url" }}
+  {{ start|json_script:"init-start" }}
+  {{ finish|json_script:"init-finish" }}
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script>
+    const apiUrl = JSON.parse(document.getElementById("api-url").textContent);
+    const initialStart = JSON.parse(document.getElementById("init-start").textContent);
+    const initialFinish = JSON.parse(document.getElementById("init-finish").textContent);
+    const map = L.map("map").setView([39.5, -98.35], 4);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors | Routing by <a href="https://project-osrm.org/">OSRM</a> | <a href="https://www.openstreetmap.org/fixthemap">Fix the map</a>'
+    }).addTo(map);
+    const statusBox = document.getElementById("status");
+    const summary = document.getElementById("summary");
+    const warnings = document.getElementById("warnings");
+    const planBox = document.getElementById("plan");
+    let layers = [];
+
+    function setStatus(message, error) {
+      statusBox.textContent = message;
+      statusBox.className = error ? "status error" : "status";
+    }
+    function textCell(value) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      return cell;
+    }
+    function popupFor(stop) {
+      const box = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = stop.name;
+      box.appendChild(title);
+      for (const [label, value] of [["Address", stop.address], ["Location", stop.city + ", " + stop.state], ["Price", "$" + Number(stop.price_per_gallon).toFixed(3) + "/gal"], ["Fuel", Number(stop.gallons).toFixed(2) + " gal"], ["Cost", "$" + Number(stop.cost).toFixed(2)]]) {
+        const line = document.createElement("div");
+        line.appendChild(document.createTextNode(label + ": " + value));
+        box.appendChild(line);
+      }
+      return box;
+    }
+    function renderTable(plan) {
+      planBox.replaceChildren();
+      if (!plan.feasible) {
+        const message = document.createElement("p");
+        message.textContent = "No fuel plan for this route.";
+        planBox.appendChild(message);
+        return;
+      }
+      const heading = document.createElement("h2");
+      heading.textContent = "Fuel stops";
+      planBox.appendChild(heading);
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      const head = document.createElement("tr");
+      for (const label of ["#", "Station", "Mile", "Price", "Gallons", "Cost"]) head.appendChild(textCell(label));
+      table.appendChild(head);
+      const startRow = document.createElement("tr");
+      startRow.appendChild(textCell("Start"));
+      startRow.appendChild(textCell("Start fuel"));
+      startRow.appendChild(textCell("0.0"));
+      startRow.appendChild(textCell(plan.stops.length ? "$" + Number(plan.stops[0].price_per_gallon).toFixed(3) : "—"));
+      startRow.appendChild(textCell(Number(plan.start_fuel.gallons).toFixed(2)));
+      startRow.appendChild(textCell("$" + Number(plan.start_fuel.cost).toFixed(2)));
+      table.appendChild(startRow);
+      for (const stop of plan.stops) {
+        const row = document.createElement("tr");
+        for (const value of [stop.stop, stop.name + " (" + stop.city + ", " + stop.state + ")", Number(stop.route_mile).toFixed(1), "$" + Number(stop.price_per_gallon).toFixed(3), Number(stop.gallons).toFixed(2), "$" + Number(stop.cost).toFixed(2)]) row.appendChild(textCell(value));
+        table.appendChild(row);
+      }
+      const total = document.createElement("tr");
+      total.appendChild(textCell("")); total.appendChild(textCell("Total")); total.appendChild(textCell("")); total.appendChild(textCell("")); total.appendChild(textCell(Number(plan.total_gallons).toFixed(2))); total.appendChild(textCell("$" + Number(plan.total_fuel_cost).toFixed(2)));
+      table.appendChild(total);
+      wrap.appendChild(table); planBox.appendChild(wrap);
+    }
+    function draw(payload) {
+      for (const layer of layers) map.removeLayer(layer);
+      layers = [];
+      const features = payload.map.features;
+      const route = features[0];
+      const line = L.polyline(route.geometry.coordinates.map((point) => [point[1], point[0]]), {weight: 4, color: "#173c2a"}).addTo(map);
+      layers.push(line);
+      const labels = {start: "A", finish: "B"};
+      for (const feature of features.slice(1)) {
+        const kind = feature.properties.kind;
+        const label = kind === "fuel_stop" ? String(feature.properties.stop) : labels[kind];
+        const marker = L.marker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {icon: L.divIcon({className: "route-marker", html: "", iconSize: [30, 30], iconAnchor: [15, 15]})}).addTo(map);
+        const markerElement = marker.getElement();
+        if (markerElement) markerElement.textContent = label;
+        if (kind === "fuel_stop") marker.bindPopup(popupFor(feature.properties));
+        layers.push(marker);
+      }
+      map.fitBounds(line.getBounds(), {padding: [20, 20]});
+      const plan = payload.fuel_plan;
+      document.getElementById("distance").textContent = Number(payload.route.distance_miles).toFixed(1) + " mi";
+      document.getElementById("duration").textContent = Number(payload.route.duration_hours).toFixed(1) + " h";
+      document.getElementById("gallons").textContent = Number(plan.total_gallons).toFixed(2);
+      document.getElementById("cost").textContent = plan.total_fuel_cost === null ? "—" : "$" + Number(plan.total_fuel_cost).toFixed(2);
+      document.getElementById("stop-count").textContent = String(plan.stop_count);
+      warnings.replaceChildren();
+      for (const warning of payload.warnings) { const item = document.createElement("li"); item.textContent = warning.message; warnings.appendChild(item); }
+      renderTable(plan);
+      document.getElementById("meta").textContent = "Routing API calls: " + payload.meta.routing_api_calls + " · cache: " + payload.meta.cache + " · " + payload.meta.elapsed_ms + " ms";
+      summary.hidden = false;
+    }
+    async function plan() {
+      if (!initialStart || !initialFinish) return;
+      setStatus("Planning…", false);
+      try {
+        const response = await fetch(apiUrl + "?" + new URLSearchParams({start: initialStart, finish: initialFinish}));
+        const body = await response.json();
+        if (!response.ok) { setStatus(body.error && body.error.message ? body.error.message : "Could not plan this route.", true); return; }
+        setStatus("Route ready", false); draw(body);
+      } catch (error) { setStatus("Could not reach the server.", true); }
+    }
+    plan();
+  </script>
+</body>
+</html>

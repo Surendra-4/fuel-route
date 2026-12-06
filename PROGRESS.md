@@ -3,7 +3,8 @@
 ## Current status
 - Current milestone: M2 — Engine
 - Current milestone: M4 — API and map
-- Next step: M4.3 Map page
+- Current milestone: M5 — Speed and robustness
+- Next step: M5.1 Performance
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -21,7 +22,8 @@
 - M3.2 recorded OSRM fixtures and fixture loader — 299f29a
 - M3.3 local/coordinate/Nominatim location resolver with caching and tests — 20882e1
 - M4.1 trip orchestration, fuel-plan response and GeoJSON map core — d174247
-- M4.2 DRF route endpoint, validation and JSON error handling — pending commit
+- M4.2 DRF route endpoint, validation and JSON error handling — 7fc187e
+- M4.3 Leaflet map page, safe DOM rendering and root redirect — pending commit
 
 ## Deviations from the plan
 
@@ -33,3 +35,4 @@
 - M1: Recreated the SQLite database from scratch, ran migrations, loaded 29,540 places and 6,626 stations, and ran the full 10-test suite. Counts and duplicate-price checks match the plan. No gaps found.
 - M2: Geometry, station matching and the exact optimizer are implemented. The full 29-test suite passes, including randomized LP comparisons and the speed check. Neither geometry.py nor optimizer.py imports Django.
 - M3: OSRM client, recorded fixtures and location resolver are implemented. The full 40-test suite passes with network calls blocked by PlannerTestCase. Fixture distances and the 34,824-point New York geometry match the plan.
+- M4: Trip orchestration, API endpoint and map page are implemented. The full suite passes, API and map checks pass, and the inline JavaScript passes Node syntax validation. The map has not been opened in a browser.

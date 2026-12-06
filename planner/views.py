@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from django.urls import reverse
 from django.http import HttpResponse
+from django.shortcuts import render
 from rest_framework.response import Response
 from rest_framework.views import APIView, exception_handler
 
@@ -69,5 +70,9 @@ class RoutePlanView(APIView):
 
 
 def map_page(request):
-    """Placeholder map page until the map template step."""
-    return HttpResponse("map")
+    """Render the interactive route map page."""
+    return render(request, "planner/map.html", {
+        "api_url": reverse("planner:route"),
+        "start": request.GET.get("start", ""),
+        "finish": request.GET.get("finish", ""),
+    })
