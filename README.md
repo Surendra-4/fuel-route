@@ -40,6 +40,12 @@ curl -s --compressed -X POST http://127.0.0.1:8000/api/route/ -H "Content-Type: 
 
 A typical Chicago to Dallas response reports about 966.9 miles, 17.0 hours, two stops, 96.69 gallons, and about `$297.17` in fuel cost. The full response also includes the route line and GeoJSON stop features.
 
+Trimmed response shape:
+
+```json
+{"route":{"distance_miles":966.9,"duration_hours":17.0},"fuel_plan":{"feasible":true,"stop_count":2,"total_gallons":96.69,"total_fuel_cost":297.17},"meta":{"routing_api_calls":1,"cache":"miss"}}
+```
+
 ## How it works
 
 1. Validate the two request fields.
