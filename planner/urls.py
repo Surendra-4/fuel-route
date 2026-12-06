@@ -1,2 +1,9 @@
+from django.urls import path
+
+from planner.views import RoutePlanView, map_page
+
 app_name = "planner"
-urlpatterns = []
+urlpatterns = [
+    path("api/route/", RoutePlanView.as_view(), name="route"),
+    path("map/", map_page, name="map"),
+]
