@@ -12,6 +12,9 @@ class MapPageTests(PlannerTestCase):
         self.assertIn("sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=", body)
         self.assertIn("tile.openstreetmap.org", body)
         self.assertIn("/api/route/", body)
+        self.assertIn(".route-marker { display: flex; align-items: center; justify-content: center;", body)
+        self.assertIn(".route-marker-start, .route-marker-finish { background: #b34d2e; }", body)
+        self.assertIn('className: "route-marker route-marker-" + kind', body)
         self.assertNotIn("innerHTML", open("planner/templates/planner/map.html").read())
 
     def test_root_redirects_and_query_is_escaped(self):

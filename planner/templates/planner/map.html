@@ -29,7 +29,8 @@
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { padding: 6px 4px; border-bottom: 1px solid #e3e9e4; text-align: left; vertical-align: top; }
     th { color: #637269; font-weight: 600; }
-    .leaflet-div-icon { background: #173c2a; border: 2px solid #fff; border-radius: 50%; color: #fff; font-weight: 700; text-align: center; line-height: 26px; box-shadow: 0 1px 5px #0006; }
+    .route-marker { display: flex; align-items: center; justify-content: center; background: #173c2a; border: 2px solid #fff; border-radius: 50%; color: #fff; font-weight: 700; text-align: center; line-height: 26px; box-shadow: 0 1px 5px #0006; }
+    .route-marker-start, .route-marker-finish { background: #b34d2e; }
     @media (max-width: 800px) { header { height: auto; flex-wrap: wrap; } form { flex-basis: 100%; } main { display: block; } #map { height: 60vh; min-height: 360px; } aside { min-height: 40vh; } }
   </style>
 </head>
@@ -147,7 +148,7 @@
       for (const feature of features.slice(1)) {
         const kind = feature.properties.kind;
         const label = kind === "fuel_stop" ? String(feature.properties.stop) : labels[kind];
-        const marker = L.marker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {icon: L.divIcon({className: "route-marker", html: "", iconSize: [30, 30], iconAnchor: [15, 15]})}).addTo(map);
+        const marker = L.marker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {icon: L.divIcon({className: "route-marker route-marker-" + kind, html: "", iconSize: [30, 30], iconAnchor: [15, 15]})}).addTo(map);
         const markerElement = marker.getElement();
         if (markerElement) markerElement.textContent = label;
         if (kind === "fuel_stop") marker.bindPopup(popupFor(feature.properties));
