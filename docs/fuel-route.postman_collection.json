@@ -46,8 +46,12 @@
       "name": "POST JSON",
       "request": {
         "method": "POST",
-        "header": [],
-        "url": "{{base_url}}/api/route/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\"start\": \"Seattle, WA\", \"finish\": \"Miami, FL\"}",
@@ -56,7 +60,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "url": "{{base_url}}/api/route/"
       }
     },
     {
