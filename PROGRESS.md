@@ -2,7 +2,7 @@
 
 ## Current status
 - Current milestone: M1 — Data
-- Next step: M1.5 Load stations
+- Next step: M2.1 Geometry
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -11,7 +11,8 @@
 - M1.1 place-name normalization, state table and network-blocking test base — f11d5d8
 - M1.2 Place and FuelStation models, admin and initial migration — 21ed3b1
 - M1.3 GeoNames place builder and committed US place table — 02734af
-- M1.4 transactional place loader — pending commit
+- M1.4 transactional place loader — 7759192
+- M1.5 station loader with duplicate-price averaging and rollback checks — pending commit
 
 ## Deviations from the plan
 
