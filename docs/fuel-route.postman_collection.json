@@ -1,0 +1,79 @@
+{
+  "info": {
+    "name": "Fuel Route Planner",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "City pair",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/route/?start=Chicago, IL&finish=Dallas, TX"
+      }
+    },
+    {
+      "name": "Coast to coast",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/route/?start=New York, NY&finish=Los Angeles, CA"
+      }
+    },
+    {
+      "name": "Coordinates",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/route/?start=41.85,-87.68&finish=32.79,-96.79"
+      }
+    },
+    {
+      "name": "City without a state",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/route/?start=Portland&finish=Seattle, WA"
+      }
+    },
+    {
+      "name": "POST JSON",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/route/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"start\": \"Seattle, WA\", \"finish\": \"Miami, FL\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Missing parameter",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/route/?start=Chicago, IL"
+      }
+    },
+    {
+      "name": "No stations on the route",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/route/?start=San Francisco, CA&finish=Los Angeles, CA"
+      }
+    }
+  ]
+}
