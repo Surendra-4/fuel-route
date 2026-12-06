@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from planner.models import FuelStation, Place
+from planner.services.stations import reset_station_index
 from planner.services.textnorm import US_STATES, normalize_place
 
 
@@ -84,6 +85,7 @@ class Command(BaseCommand):
             FuelStation.objects.all().delete()
             FuelStation.objects.bulk_create(stations, batch_size=2000)
         cache.clear()
+        reset_station_index()
         for label, count in (
             ("rows read", rows_read),
             ("non-US skipped", non_us),

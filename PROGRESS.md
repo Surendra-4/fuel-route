@@ -2,7 +2,7 @@
 
 ## Current status
 - Current milestone: M2 — Engine
-- Next step: M2.2 Station index and matching
+- Next step: M2.3 Optimiser
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -13,7 +13,8 @@
 - M1.3 GeoNames place builder and committed US place table — 02734af
 - M1.4 transactional place loader — 7759192
 - M1.5 station loader with duplicate-price averaging and rollback checks — 53886de
-- M2.1 geometry decoding, distance calculations and resampling — pending commit
+- M2.1 geometry decoding, distance calculations and resampling — e3d7f37
+- M2.2 station index, corridor matching and planner errors — pending commit
 
 ## Deviations from the plan
 
