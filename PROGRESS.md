@@ -4,7 +4,7 @@
 - Current milestone: M2 — Engine
 - Current milestone: M4 — API and map
 - Current milestone: M5 — Speed and robustness
-- Next step: M5.1 Performance
+- Next step: M5.2 Edge cases
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -23,7 +23,8 @@
 - M3.3 local/coordinate/Nominatim location resolver with caching and tests — 20882e1
 - M4.1 trip orchestration, fuel-plan response and GeoJSON map core — d174247
 - M4.2 DRF route endpoint, validation and JSON error handling — 7fc187e
-- M4.3 Leaflet map page, safe DOM rendering and root redirect — pending commit
+- M4.3 Leaflet map page, safe DOM rendering and root redirect — 8c564d8 + 6770fa2
+- M5.1 performance budget test and measured route timings — eff3138
 
 ## Deviations from the plan
 
