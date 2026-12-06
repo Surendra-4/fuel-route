@@ -2,7 +2,7 @@
 
 ## Current status
 - Current milestone: M2 — Engine
-- Next step: M2.3 Optimiser
+- Next step: M3.1 HTTP helpers and routing client
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -14,7 +14,8 @@
 - M1.4 transactional place loader — 7759192
 - M1.5 station loader with duplicate-price averaging and rollback checks — 53886de
 - M2.1 geometry decoding, distance calculations and resampling — e3d7f37
-- M2.2 station index, corridor matching and planner errors — pending commit
+- M2.2 station index, corridor matching and planner errors — 32eadca
+- M2.3 exact fuel optimizer, purchase amounts and randomized LP verification — pending commit
 
 ## Deviations from the plan
 
@@ -24,3 +25,4 @@
 - M0: Django 6.1.4 is the current PyPI release in the 6.1 line. The project skeleton passes `manage.py check`, migrations, and the settings smoke check. No gaps found.
 
 - M1: Recreated the SQLite database from scratch, ran migrations, loaded 29,540 places and 6,626 stations, and ran the full 10-test suite. Counts and duplicate-price checks match the plan. No gaps found.
+- M2: Geometry, station matching and the exact optimizer are implemented. The full 29-test suite passes, including randomized LP comparisons and the speed check. Neither geometry.py nor optimizer.py imports Django.
