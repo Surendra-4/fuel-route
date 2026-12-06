@@ -1,17 +1,15 @@
 # Progress
 
 ## Current status
-- Current milestone: not started
-- Next step: —
+- Current milestone: M0 — Project setup
+- Next step: M0.3 Django project, app and settings
 
 ## Done
-<!-- One line per finished step: step number, what was built, commit hash -->
+- M0.1 repository hygiene and initial required files — 61348b7
+- M0.2 Python 3.13 environment, pinned dependencies, lockfile and requirements export — pending commit
 
 ## Deviations from the plan
-<!-- Anything built differently from PLAN.md, and why -->
 
 ## Blocked
-<!-- Problems the builder could not solve without changing the plan -->
 
 ## Milestone self-checks
-<!-- After each milestone: what was built, gaps found and fixed, anything uncertain -->
