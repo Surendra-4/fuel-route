@@ -7,7 +7,7 @@ Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; thi
 Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (5):** README gaps and one inaccurate timing claim, a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1 and S2 are done.
+- **Should fix (4):** a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1, S2, and S3 are done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -122,7 +122,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Fix: add them as written in `PLAN.md` steps M4.1 and M4.2.
 - Done: added the trip invariant helper and fixture cases for Chicago → Dallas, New York → Los Angeles, San Francisco → Los Angeles, and Los Angeles → Las Vegas, plus the planned API contract, error, and gzip assertions. The focused trip and API suites pass.
 
-**S3. README gaps and one inaccurate claim**
+**S3. README gaps and one inaccurate claim — DONE**
 - File: `README.md`.
 - Problem:
   - It never says what `start` and `finish` accept (`City, ST`, `City ST`, a bare city, `lat,lon`, or any address).
@@ -131,6 +131,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
   - "A warm cache request took about 0.002 seconds" is the time inside the planner. End to end over HTTP it is about 0.010 s.
   - The `pip` block never copies `.env.example` and the only start command shown uses `uv`.
 - Fix: add an "Inputs" section with the five forms and the call count for each; name Nominatim under attribution; add the sparse-coverage limitation with the San Francisco example; correct the warm figure and add the coast-to-coast timings from section 2; add `cp .env.example .env` and `python manage.py runserver` to the `pip` block.
+- Done: README now documents all input forms and fallback call counts, sparse California coverage, end-to-end timings, both setup paths, and Nominatim attribution. `check` and the map-page tests pass.
 
 **S4. OpenStreetMap attribution has no link**
 - File: `planner/templates/planner/map.html`, line 75.
