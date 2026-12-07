@@ -68,6 +68,8 @@ One OSRM call is enough because its full response contains both the distance and
 
 ## Assumptions
 
+On a feasible route, `fuel_plan.start_fuel.station` identifies the listed station used to price fuel already on board: its OPIS ID, name, address, city, state, coordinates and price per gallon. If the vehicle buys no fuel there, the map shows it as a separate `start_fuel_station` ($) rather than a numbered stop. A trip can therefore have a fuel cost and zero refueling stops.
+
 The tank starts empty. Start fuel is the amount needed to reach the first selected station and is charged at that station's price. The optimizer adds a `$5` stop penalty to discourage unnecessary stops. Set `FUEL_STOP_PENALTY_USD=0` to remove it. The default corridor is 5 miles, widening to 10 and 25 only when necessary. Station coordinates are city-level postal-place means. Duplicate OPIS IDs use the mean of their valid price rows. Canadian rows are skipped.
 
 ## Configuration

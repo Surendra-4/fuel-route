@@ -25,17 +25,17 @@ def assert_plan_invariants(test_case, payload, line_minimum=0):
         fuel_plan["total_gallons"],
         delta=0.05,
     )
-    if stops:
-        test_case.assertAlmostEqual(
-            fuel_plan["start_fuel"]["cost"],
-            fuel_plan["start_fuel"]["gallons"] * stops[0]["price_per_gallon"],
-            delta=0.07,
-        )
-    else:
-        test_case.assertEqual(fuel_plan["stop_count"], 0)
-        test_case.assertAlmostEqual(
-            fuel_plan["total_fuel_cost"], fuel_plan["start_fuel"]["cost"], delta=0.005
-        )
+    start_fuel = fuel_plan["start_fuel"]
+    station = start_fuel["station"]
+    stored = FuelStation.objects.get(opis_id=station["opis_id"])
+    test_case.assertEqual((station["name"], station["city"], station["state"]),
+                          (stored.name, stored.city, stored.state))
+    test_case.assertEqual([station["lon"], station["lat"]],
+                          [round(stored.longitude, 5), round(stored.latitude, 5)])
+    test_case.assertEqual(station["price_per_gallon"], round(stored.price, 3))
+    test_case.assertAlmostEqual(
+        start_fuel["cost"], start_fuel["gallons"] * station["price_per_gallon"], delta=0.07
+    )
     for stop in stops:
         test_case.assertAlmostEqual(
             stop["cost"], stop["gallons"] * stop["price_per_gallon"], delta=0.07
@@ -65,10 +65,15 @@ def assert_plan_invariants(test_case, payload, line_minimum=0):
     first_lon, first_lat = line["geometry"]["coordinates"][0]
     test_case.assertTrue(-125 <= first_lon <= -66)
     test_case.assertTrue(24 <= first_lat <= 50)
-    test_case.assertEqual(
-        [feature["properties"]["kind"] for feature in features],
-        ["route", "start", "finish"] + ["fuel_stop"] * len(stops),
-    )
+    kinds = ["route", "start", "finish"] + ["fuel_stop"] * len(stops)
+    if not any(stop["opis_id"] == station["opis_id"] for stop in stops):
+        kinds.append("start_fuel_station")
+        test_case.assertEqual(
+            features[-1]["geometry"], {"type": "Point", "coordinates": [station["lon"], station["lat"]]}
+        )
+        test_case.assertEqual(features[-1]["properties"]["name"], station["name"])
+        test_case.assertEqual(features[-1]["properties"]["price_per_gallon"], station["price_per_gallon"])
+    test_case.assertEqual([feature["properties"]["kind"] for feature in features], kinds)
     json.dumps(payload)
 
 
@@ -131,6 +136,13 @@ class RealTripTests(PlannerTestCase):
         self.assertTrue(result["fuel_plan"]["feasible"])
         self.assertEqual([warning["code"] for warning in result["warnings"]], ["START_FUEL_ASSUMED"])
         self.assertGreater(result["fuel_plan"]["start_fuel"]["gallons"], 20)
+        plan = result["fuel_plan"]
+        self.assertEqual(plan["total_fuel_cost"], 91.50)
+        self.assertEqual(plan["stops"], [])
+        self.assertEqual(plan["start_fuel"]["station"]["opis_id"], 71449)
+        warning = result["warnings"][0]["message"]
+        self.assertIn("MAVERIK COUNTRY STORE #628", warning)
+        self.assertNotIn("first listed station", warning)
         assert_plan_invariants(self, result)
 
     def test_same_location_is_rejected_before_routing(self):

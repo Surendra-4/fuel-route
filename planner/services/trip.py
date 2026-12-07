@@ -47,7 +47,7 @@ def _cache_key(start: ResolvedLocation, finish: ResolvedLocation) -> str:
         f"{start.lat:.4f},{start.lon:.4f};{finish.lat:.4f},{finish.lon:.4f}|"
         f"{repr(_fingerprint())}"
     )
-    return "trip:" + hashlib.sha1(raw.encode("utf-8")).hexdigest()
+    return "trip:v2:" + hashlib.sha1(raw.encode("utf-8")).hexdigest()
 
 
 def _location_payload(location: ResolvedLocation) -> dict:
@@ -74,11 +74,11 @@ def _assumptions(width: float) -> dict:
     }
 
 
-def _stop_payload(stop, candidate: Candidate, index: StationIndex, number: int) -> dict:
+def _station_payload(candidate: Candidate, index: StationIndex) -> dict:
+    """Describe a listed station in degrees and USD per gallon."""
     station = candidate.station
     name, address, city, state = index.info[station]
     return {
-        "stop": number,
         "opis_id": int(index.opis_id[station]),
         "name": name,
         "address": address,
@@ -86,9 +86,16 @@ def _stop_payload(stop, candidate: Candidate, index: StationIndex, number: int) 
         "state": state,
         "lat": _rounded(index.lat[station], 5),
         "lon": _rounded(index.lon[station], 5),
+        "price_per_gallon": _rounded(candidate.price, 3),
+    }
+
+
+def _stop_payload(stop, candidate: Candidate, index: StationIndex, number: int) -> dict:
+    return {
+        **_station_payload(candidate, index),
+        "stop": number,
         "route_mile": _rounded(candidate.route_mile, 1),
         "off_route_miles": _rounded(candidate.off_route_miles, 1),
-        "price_per_gallon": _rounded(candidate.price, 3),
         "gallons": _rounded(stop.gallons, 2),
         "cost": _rounded(stop.cost, 2),
         "fuel_on_arrival_gallons": _rounded(stop.arrive_gallons, 2),
@@ -222,7 +229,16 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
                 },
                 "geometry": {"type": "Point", "coordinates": [stop["lon"], stop["lat"]]},
             })
+        first_candidate = selected_candidates[selected_plan.stops[0].index]
+        price_source = _station_payload(first_candidate, index)
+        if not any(stop["opis_id"] == price_source["opis_id"] for stop in stops):
+            features.append({
+                "type": "Feature",
+                "properties": {"kind": "start_fuel_station", **price_source},
+                "geometry": {"type": "Point", "coordinates": [price_source["lon"], price_source["lat"]]},
+            })
         start_fuel = {
+            "station": price_source,
             "gallons": _rounded(selected_plan.start_fuel_gallons or 0.0, 2),
             "cost": _rounded(selected_plan.start_fuel_cost or 0.0, 2),
         }
@@ -245,9 +261,7 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
                     f"so stations up to {_g(selected_width)} miles away were used."
                 ),
             })
-        first_candidate = selected_candidates[selected_plan.stops[0].index]
         first_mile = first_candidate.route_mile
-        first_station_name = index.info[first_candidate.station][0]
         zone = float(planner["START_ZONE_MILES"])
         if first_mile > zone:
             gallons = first_mile / float(planner["MPG"])
@@ -255,8 +269,8 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
                 "code": "START_FUEL_ASSUMED",
                 "message": (
                     f"The price list has no station within {_g(zone)} miles of the start. The plan assumes "
-                    f"the vehicle sets off with {gallons:.1f} gallons, enough to reach the first listed station, "
-                    f"and charges that fuel at {first_station_name}'s price."
+                    f"{gallons:.1f} gallons on board at departure, priced at the rate listed for "
+                    f"{price_source['name']} ({price_source['city']}, {price_source['state']})."
                 ),
             })
     return {

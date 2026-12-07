@@ -98,6 +98,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 ### Should fix
 
 **S1. Trips that start where the price list has no stations get a poor first stop — DONE**
+- Follow-up: `start_fuel.station` preserves the pricing station even when no purchase is made there. Verified Los Angeles → Las Vegas ($91.50) and San Diego → El Centro ($48.34) over HTTP and in Chrome: both have zero refueling stops, a separate $ map marker, and the station name and price in the start-fuel row.
 - File: `planner/services/optimizer.py`, line 180 (`zone_limit`), following `PLAN.md` section 7.5. The code is faithful to the plan; the weakness is in the plan's rule.
 - Problem: when no station lies in the first 25 miles, the first station on the route is forced as the first stop and all fuel burned before it is charged at its price, however expensive it is. I re-ran the project's own optimiser with the first stop free to be any station within one tank:
 

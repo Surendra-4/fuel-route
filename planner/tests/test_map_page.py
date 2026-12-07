@@ -3,6 +3,13 @@ from django.urls import reverse
 
 
 class MapPageTests(PlannerTestCase):
+    def test_start_fuel_row_uses_its_own_price_source(self):
+        body = self.client.get("/map/").content.decode()
+        self.assertIn("const source = plan.start_fuel.station;", body)
+        self.assertIn("Number(source.price_per_gallon).toFixed(3)", body)
+        self.assertIn('start_fuel_station: "$"', body)
+        self.assertNotIn("plan.stops[0].price_per_gallon", body)
+
     def test_map_page_assets_and_form(self):
         response = self.client.get("/map/")
         body = response.content.decode()
