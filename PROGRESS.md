@@ -28,6 +28,7 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Review fixes
+- Submission documentation — c9ccd0c. Removed the superseded timing note and retained the review with the corrected map verdict. All 67 tests pass; Django system and migration checks are clean.
 - Endpoint pointers — 0834295. Chrome verified the finish badge and price-source marker together in Las Vegas.
 - M1 marker visibility — 43bc725; S1 sparse-start pricing — 9a77895.
 - S2 regression coverage — 071abd8; S3 README corrections — fe070b1.
