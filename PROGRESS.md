@@ -33,6 +33,7 @@
 - S4 linked map attribution — 64211fe; S5 slashless POST alias — 71b565a.
 - S6 viewport and endpoint markers — 021bded. Verified the seven-stop New York → Los Angeles route in Chrome at 1440 × 800.
 - S7 live measurements and test mapping — 502401c. Final verification: all 66 tests passed; the system check and migration check were clean.
+- S1 follow-up — a704fe5. Both sparse California starts were verified over HTTP and in Chrome: the source of the start-fuel price is visible on the map and in the table without counting a purchase.
 
 ## Deviations from the plan
 - At the reviewed revision, the M4 trip/API checks, M5 traceability and timing records, and parts of the M6 README were incomplete. S2, S3 and S7 close those gaps. The map previously used a minimum height and unlinked attribution; S4 and S6 restore the planned behavior.
@@ -40,6 +41,7 @@
 - The build used extra bookkeeping/follow-up commits rather than exactly one per step. Small additions included the shared request logger, numeric response validation helper and a non-positive trip length test.
 - S5 adds an unnamed slashless route alias without changing the named canonical URL.
 - Review S1: when no station is within `START_ZONE_MILES`, the optimizer may choose any station within one tank instead of forcing the nearest station; response stops buying under 0.005 gallons are omitted and the warning names the priced station.
+- On request, feasible plans now include `start_fuel.station`. A station used only for pricing has its own unnumbered GeoJSON feature. The trip cache key was versioned so older cached plans cannot omit this information.
 
 ## Blocked
 

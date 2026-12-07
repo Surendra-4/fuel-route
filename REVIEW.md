@@ -147,6 +147,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Done: the route URL accepts both slash forms and the API regression test confirms a 200 JSON response for no-slash POST.
 
 **S6. Map page layout on long routes, and overlapping markers — DONE**
+- Follow-up: pointers connect the offset A/B badges to their actual coordinates. Confirmed in Chrome with B and the Las Vegas price marker at the same location.
 - Verified with the map/API tests, JavaScript syntax check, and the seven-stop New York → Los Angeles route in Chrome at 1440 × 800. The route fits in the viewport and stop 1 is readable below A.
 - File: `planner/templates/planner/map.html`, lines 17–19 and 147–155.
 - Problem: the map only has a `min-height`, so it stretches to the height of the sidebar. With seven stops the page becomes taller than the window, the route is fitted to the oversized map, and scrolling the table scrolls the map away. Separately, when the first stop is in the start city both markers sit on the same point and their labels overprint ("A" on top of "1").
