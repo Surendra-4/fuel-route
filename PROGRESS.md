@@ -28,6 +28,7 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Review fixes
+- Local place suggestions — 989eb03. All 71 tests passed, including first-letter lookup, state filtering, aliases, empty results and form wiring. Django system and migration checks and the rendered script syntax check passed. Chrome verified keyboard selection, Escape, mobile tap selection, direct address and coordinate entry, and submission of Chicago to Dallas with a $297.17 estimate.
 - Driver-first map page — c814455. Verified example and submitted routes, purchase disclosure, marker popup, price-only, no-plan and API-error states in Chrome. Checked phone and desktop layouts; the four visual review findings were resolved. All 67 tests pass.
 - Submission documentation — c9ccd0c. Removed the superseded timing note and retained the review with the corrected map verdict. All 67 tests pass; Django system and migration checks are clean.
 - Endpoint pointers — 0834295. Chrome verified the finish badge and price-source marker together in Las Vegas.
@@ -39,6 +40,7 @@
 - S1 follow-up — a704fe5. Both sparse California starts were verified over HTTP and in Chrome: the source of the start-fuel price is visible on the map and in the table without counting a purchase.
 
 ## Deviations from the plan
+- At the user's request, both M4.3 location fields query `GET /api/places/?q=…` for up to eight matches from the local place table as the driver types. This reuses the loaded city names and requires no new dependency or external service.
 - At the user's request, M4.3 now groups the form and estimates in a desktop rail and places the summary before the map on phones. Purchase details use native disclosure. `PRODUCT.md` records the driver-first brief for the requested Impeccable workflow; neither the API nor its dependencies changed.
 - At the reviewed revision, the M4 trip/API checks, M5 traceability and timing records, and parts of the M6 README were incomplete. S2, S3 and S7 close those gaps. The map previously used a minimum height and unlinked attribution; S4 and S6 restore the planned behavior.
 - Endpoint coordinates in the response's `start` and `finish` objects retain resolver precision rather than being rounded to five decimals (nice-to-have N5).
