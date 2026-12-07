@@ -27,6 +27,9 @@
 - M6.2 Postman v2.1 collection with seven requests — 2c307cc + dcdc1ec
 - M6.3 final verification and fresh-clone run — 35485fb
 
+## Repository cleanup
+- M3.3 — ffb42f7. Routing and geocoding share the rate-limited GET implementation. Both clients retain independent limiters and error responses. The full 71-test suite passed. A local HTTP comparison matched the original route responses, errors, cache behavior and upstream calls.
+
 ## Review fixes
 - Map form padding review — 9ce8c7f. Chrome measured 8 px vertical and 12 px horizontal field padding at 390 px and 1440 px viewport widths. The shared Impeccable config suppresses the false positive for this template. The detector rerun was clean and all four map-page tests passed.
 - Local place suggestions — 989eb03. All 71 tests passed, including first-letter lookup, state filtering, aliases, empty results and form wiring. Django system and migration checks and the rendered script syntax check passed. Chrome verified keyboard selection, Escape, mobile tap selection, direct address and coordinate entry, and submission of Chicago to Dallas with a $297.17 estimate.

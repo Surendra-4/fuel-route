@@ -21,6 +21,7 @@ ATTRIBUTION = (
     "Route data © OpenStreetMap contributors (ODbL); routing by Project OSRM; "
     "place coordinates © GeoNames (CC BY 4.0)."
 )
+STOP_MAP_FIELDS = ("stop", "name", "address", "city", "state", "price_per_gallon", "gallons", "cost")
 
 
 def _rounded(value: float, digits: int) -> float:
@@ -103,6 +104,16 @@ def _stop_payload(stop, candidate: Candidate, index: StationIndex, number: int) 
     }
 
 
+def _point_feature(kind: str, latlon: tuple[float, float], properties: dict | None = None) -> dict:
+    """Build a GeoJSON point from latitude and longitude in degrees."""
+    lat, lon = latlon
+    return {
+        "type": "Feature",
+        "properties": {"kind": kind, **(properties or {})},
+        "geometry": {"type": "Point", "coordinates": [_rounded(lon, 5), _rounded(lat, 5)]},
+    }
+
+
 def _no_plan_message(reason: str, candidates: list[Candidate], total_miles: float, width: float) -> str:
     planner = settings.FUEL_PLANNER
     widest = _g(width)
@@ -174,85 +185,40 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
             "properties": {"kind": "route", **route_payload},
             "geometry": {"type": "LineString", "coordinates": line},
         },
-        {
-            "type": "Feature",
-            "properties": {"kind": "start"},
-            "geometry": {"type": "Point", "coordinates": [_rounded(start_latlon[1], 5), _rounded(start_latlon[0], 5)]},
-        },
-        {
-            "type": "Feature",
-            "properties": {"kind": "finish"},
-            "geometry": {"type": "Point", "coordinates": [_rounded(finish_latlon[1], 5), _rounded(finish_latlon[0], 5)]},
-        },
+        _point_feature("start", start_latlon),
+        _point_feature("finish", finish_latlon),
     ]
     warnings: list[dict[str, str]] = []
-    total_gallons = route.distance_miles / float(planner["MPG"])
-    if selected_plan is None or not selected_plan.feasible:
-        reason = last_reason
-        fuel_payload = {
-            "feasible": False,
-            "reason": reason,
-            "stop_count": 0,
-            "total_gallons": _rounded(total_gallons, 2),
-            "total_fuel_cost": None,
-            "start_fuel": None,
-            "stops": [],
-            "assumptions": _assumptions(widest),
-        }
-        warnings.append({"code": "NO_FUEL_PLAN", "message": _no_plan_message(reason, selected_candidates, route.distance_miles, widest)})
+    stops = []
+    start_fuel = None
+    total_cost = None
+    if selected_plan is None:
+        warnings.append({
+            "code": "NO_FUEL_PLAN",
+            "message": _no_plan_message(last_reason, selected_candidates, route.distance_miles, widest),
+        })
     else:
-        stops = []
-        for stop in selected_plan.stops:
-            if stop.gallons < 0.005:
+        for purchase in selected_plan.stops:
+            if purchase.gallons < 0.005:
                 continue
-            stops.append(
-                _stop_payload(
-                    stop,
-                    selected_candidates[stop.index],
-                    index,
-                    len(stops) + 1,
-                )
-            )
-        for stop in stops:
-            features.append({
-                "type": "Feature",
-                "properties": {
-                    "kind": "fuel_stop",
-                    "stop": stop["stop"],
-                    "name": stop["name"],
-                    "address": stop["address"],
-                    "city": stop["city"],
-                    "state": stop["state"],
-                    "price_per_gallon": stop["price_per_gallon"],
-                    "gallons": stop["gallons"],
-                    "cost": stop["cost"],
-                },
-                "geometry": {"type": "Point", "coordinates": [stop["lon"], stop["lat"]]},
-            })
+            stop = _stop_payload(purchase, selected_candidates[purchase.index], index, len(stops) + 1)
+            stops.append(stop)
+            features.append(_point_feature(
+                "fuel_stop", (stop["lat"], stop["lon"]),
+                {key: stop[key] for key in STOP_MAP_FIELDS},
+            ))
         first_candidate = selected_candidates[selected_plan.stops[0].index]
         price_source = _station_payload(first_candidate, index)
         if not any(stop["opis_id"] == price_source["opis_id"] for stop in stops):
-            features.append({
-                "type": "Feature",
-                "properties": {"kind": "start_fuel_station", **price_source},
-                "geometry": {"type": "Point", "coordinates": [price_source["lon"], price_source["lat"]]},
-            })
+            features.append(_point_feature(
+                "start_fuel_station", (price_source["lat"], price_source["lon"]), price_source,
+            ))
         start_fuel = {
             "station": price_source,
             "gallons": _rounded(selected_plan.start_fuel_gallons or 0.0, 2),
             "cost": _rounded(selected_plan.start_fuel_cost or 0.0, 2),
         }
         total_cost = _rounded(start_fuel["cost"] + sum(stop["cost"] for stop in stops), 2)
-        fuel_payload = {
-            "feasible": True,
-            "reason": None,
-            "stop_count": len(stops),
-            "total_gallons": _rounded(total_gallons, 2),
-            "total_fuel_cost": total_cost,
-            "start_fuel": start_fuel,
-            "stops": stops,
-            "assumptions": _assumptions(selected_width),
-        }
         if selected_width != widths[0]:
             warnings.append({
                 "code": "CORRIDOR_WIDENED",
@@ -275,7 +241,16 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
             })
     return {
         "route": route_payload,
-        "fuel_plan": fuel_payload,
+        "fuel_plan": {
+            "feasible": selected_plan is not None,
+            "reason": last_reason if selected_plan is None else None,
+            "stop_count": len(stops),
+            "total_gallons": _rounded(route.distance_miles / float(planner["MPG"]), 2),
+            "total_fuel_cost": total_cost,
+            "start_fuel": start_fuel,
+            "stops": stops,
+            "assumptions": _assumptions(selected_width),
+        },
         "map": {"type": "FeatureCollection", "features": features},
         "warnings": warnings,
     }
@@ -284,7 +259,7 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
 def plan_trip(start_text: str, finish_text: str, map_url_builder: Callable[[str, str], str]) -> dict:
     """Resolve two locations and return a rounded route and fuel plan."""
     started = time.perf_counter()
-    index = get_station_index()
+    get_station_index()
     start = resolve_location(start_text, "start")
     finish = resolve_location(finish_text, "finish")
     direct_distance = path_miles(np.asarray([[start.lat, start.lon], [finish.lat, finish.lon]], dtype=float))[-1]
