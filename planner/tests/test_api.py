@@ -27,7 +27,11 @@ class ApiTests(PlannerTestCase):
         with patch("planner.services.routing._http_get", return_value=body):
             response = self.client.get("/api/route/", {"start": "Chicago, IL", "finish": "Dallas, TX"})
             self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Content-Type"], "application/json")
             self.assertEqual(set(response.data), {"start", "finish", "route", "fuel_plan", "map", "map_url", "warnings", "meta"})
+            self.assertTrue(response.data["map_url"].startswith("http://testserver/map/?"))
+            self.assertIn("start=", response.data["map_url"])
+            self.assertIn("finish=", response.data["map_url"])
             for method in ("json", "form", "multipart"):
                 if method == "json":
                     result = self.client.post("/api/route/", {"start": "Chicago, IL", "finish": "Dallas, TX"}, format="json")
@@ -47,7 +51,57 @@ class ApiTests(PlannerTestCase):
     def test_errors_and_methods(self):
         for response, code in ((self.client.post("/api/route/", "{bad", content_type="application/json"), "PARSE_ERROR"), (self.client.post("/api/route/", "x", content_type="application/xml"), "UNSUPPORTED_MEDIA_TYPE"), (self.client.put("/api/route/", {}), "METHOD_NOT_ALLOWED")):
             self.assertEqual(response.status_code, {"PARSE_ERROR": 400, "UNSUPPORTED_MEDIA_TYPE": 415, "METHOD_NOT_ALLOWED": 405}[code])
+            self.assertEqual(response["Content-Type"], "application/json")
             self.assertEqual(response.data["error"]["code"], code)
+
+    def test_unknown_place_returns_location_not_found(self):
+        with patch(
+            "planner.services.geocoding._http_get",
+            return_value=FakeResponse(200, []),
+        ):
+            response = self.client.get(
+                "/api/route/",
+                {"start": "Not A Real Place 94731", "finish": "Dallas, TX"},
+            )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.data["error"]["code"], "LOCATION_NOT_FOUND")
+        self.assertEqual(response.data["error"]["field"], "start")
+
+    def test_routing_errors(self):
+        with patch(
+            "planner.services.routing._http_get",
+            side_effect=requests.Timeout,
+        ):
+            timeout = self.client.get(
+                "/api/route/",
+                {"start": "Chicago, IL", "finish": "Dallas, TX"},
+            )
+        self.assertEqual(timeout.status_code, 504)
+        self.assertEqual(timeout.data["error"]["code"], "ROUTING_TIMEOUT")
+
+        with patch(
+            "planner.services.routing._http_get",
+            return_value=FakeResponse(400, {"code": "NoRoute"}),
+        ):
+            no_route = self.client.get(
+                "/api/route/",
+                {"start": "Chicago, IL", "finish": "Dallas, TX"},
+            )
+        self.assertEqual(no_route.status_code, 422)
+        self.assertEqual(no_route.data["error"]["code"], "NO_ROUTE")
+
+    def test_gzip_response(self):
+        with patch(
+            "planner.services.routing._http_get",
+            return_value=FakeResponse(200, load_fixture("osrm_chicago_dallas.json")),
+        ):
+            response = self.client.get(
+                "/api/route/",
+                {"start": "Chicago, IL", "finish": "Dallas, TX"},
+                HTTP_ACCEPT_ENCODING="gzip",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Encoding"], "gzip")
 
     def test_no_stations(self):
         FuelStation.objects.all().delete()

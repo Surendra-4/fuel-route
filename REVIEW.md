@@ -7,7 +7,7 @@ Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; thi
 Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (6):** tests the plan asked for that were never written, README gaps and one inaccurate timing claim, a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1 is done.
+- **Should fix (5):** README gaps and one inaccurate timing claim, a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1 and S2 are done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -112,7 +112,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Fix: when the start zone is empty, let the optimiser choose its first stop from every station reachable on the first tank (`zone_limit = range_miles`) instead of forcing the nearest. With that change a stop at the destination that buys nothing becomes more common (it happens on the two short routes above), so also leave a stop out of `stops` when it buys under 0.005 gallons and name the station whose price was used in the `START_FUEL_ASSUMED` message. Add both shapes as tests. This changes a rule in `PLAN.md`, so it needs your say-so first.
 - Done: the optimizer now selects among all stations reachable on the first tank when the start zone is empty; zero-purchase stops are omitted from the response and the warning names the station whose price is used. Optimizer, trip, and edge-case tests pass. This is an intentional deviation from `PLAN.md`, authorized by the requested review fix.
 
-**S2. Tests the plan called for are missing**
+**S2. Tests the plan called for are missing — DONE**
 - Files: `planner/tests/test_trip.py`, `planner/tests/test_api.py`.
 - Problem: the suite passes, but these planned checks were never written. I ran each by hand and the code passes them, so this is about regression safety and matching the plan.
   - No `assert_plan_invariants` helper: nothing at trip level asserts that gallons add up, cost = gallons × price, the total equals its parts, legs stay under 500 miles, the tank stays within 0–50 gallons, each price equals the stored price, or the line is `[lon, lat]`.
@@ -120,6 +120,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
   - Chicago → Dallas lacks the stop-count range, the cost range, the "cheaper than the average price" check, the first-stop-within-25-miles check and `geocoding_api_calls == 0`.
   - API level: `Content-Type`, the `map_url` value, 422 `LOCATION_NOT_FOUND`, 504 `ROUTING_TIMEOUT`, 422 `NO_ROUTE` and the gzip header are untested.
 - Fix: add them as written in `PLAN.md` steps M4.1 and M4.2.
+- Done: added the trip invariant helper and fixture cases for Chicago → Dallas, New York → Los Angeles, San Francisco → Los Angeles, and Los Angeles → Las Vegas, plus the planned API contract, error, and gzip assertions. The focused trip and API suites pass.
 
 **S3. README gaps and one inaccurate claim**
 - File: `README.md`.

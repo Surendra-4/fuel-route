@@ -14,6 +14,64 @@ from planner.tests.base import PlannerTestCase
 from planner.tests.helpers import FakeResponse, encode_polyline, load_fixture, osrm_body
 
 
+def assert_plan_invariants(test_case, payload, line_minimum=0):
+    route = payload["route"]
+    fuel_plan = payload["fuel_plan"]
+    stops = fuel_plan["stops"]
+    total_gallons = route["distance_miles"] / 10
+    test_case.assertAlmostEqual(fuel_plan["total_gallons"], total_gallons, delta=0.05)
+    test_case.assertAlmostEqual(
+        fuel_plan["start_fuel"]["gallons"] + sum(stop["gallons"] for stop in stops),
+        fuel_plan["total_gallons"],
+        delta=0.05,
+    )
+    if stops:
+        test_case.assertAlmostEqual(
+            fuel_plan["start_fuel"]["cost"],
+            fuel_plan["start_fuel"]["gallons"] * stops[0]["price_per_gallon"],
+            delta=0.07,
+        )
+    else:
+        test_case.assertEqual(fuel_plan["stop_count"], 0)
+        test_case.assertAlmostEqual(
+            fuel_plan["total_fuel_cost"], fuel_plan["start_fuel"]["cost"], delta=0.005
+        )
+    for stop in stops:
+        test_case.assertAlmostEqual(
+            stop["cost"], stop["gallons"] * stop["price_per_gallon"], delta=0.07
+        )
+        test_case.assertGreaterEqual(stop["fuel_on_arrival_gallons"], 0)
+        test_case.assertLessEqual(stop["fuel_after_gallons"], 50)
+        stored = FuelStation.objects.get(opis_id=stop["opis_id"])
+        test_case.assertEqual(stop["price_per_gallon"], round(stored.price, 3))
+        test_case.assertLessEqual(stop["off_route_miles"], fuel_plan["assumptions"]["corridor_miles"])
+    test_case.assertAlmostEqual(
+        fuel_plan["total_fuel_cost"],
+        fuel_plan["start_fuel"]["cost"] + sum(stop["cost"] for stop in stops),
+        delta=0.005,
+    )
+    test_case.assertEqual(fuel_plan["stop_count"], len(stops))
+    test_case.assertEqual([stop["stop"] for stop in stops], list(range(1, len(stops) + 1)))
+    previous_mile = 0
+    for stop in stops:
+        test_case.assertLessEqual(stop["route_mile"] - previous_mile, 500.1)
+        previous_mile = stop["route_mile"]
+    test_case.assertLessEqual(route["distance_miles"] - previous_mile, 500.1)
+
+    features = payload["map"]["features"]
+    line = features[0]
+    test_case.assertEqual(line["geometry"]["type"], "LineString")
+    test_case.assertGreaterEqual(len(line["geometry"]["coordinates"]), line_minimum)
+    first_lon, first_lat = line["geometry"]["coordinates"][0]
+    test_case.assertTrue(-125 <= first_lon <= -66)
+    test_case.assertTrue(24 <= first_lat <= 50)
+    test_case.assertEqual(
+        [feature["properties"]["kind"] for feature in features],
+        ["route", "start", "finish"] + ["fuel_stop"] * len(stops),
+    )
+    json.dumps(payload)
+
+
 class RealTripTests(PlannerTestCase):
     @classmethod
     def setUpTestData(cls):
@@ -33,7 +91,15 @@ class RealTripTests(PlannerTestCase):
         self.assertEqual(get.call_count, 1)
         self.assertEqual(first["route"]["distance_miles"], 966.9)
         self.assertEqual(first["map"]["features"][0]["geometry"]["type"], "LineString")
-        json.dumps(first)
+        self.assertGreaterEqual(first["fuel_plan"]["stop_count"], 1)
+        self.assertLessEqual(first["fuel_plan"]["stop_count"], 5)
+        self.assertTrue(250 <= first["fuel_plan"]["total_fuel_cost"] <= 350)
+        mean_price = FuelStation.objects.all().values_list("price", flat=True)
+        self.assertLess(first["fuel_plan"]["total_fuel_cost"], first["fuel_plan"]["total_gallons"] * sum(mean_price) / len(mean_price))
+        self.assertLessEqual(first["fuel_plan"]["stops"][0]["route_mile"], 25)
+        self.assertTrue(all(stop["off_route_miles"] <= 5 for stop in first["fuel_plan"]["stops"]))
+        self.assertEqual(first["meta"]["geocoding_api_calls"], 0)
+        assert_plan_invariants(self, first)
 
     def test_nyc_la_is_feasible_with_multiple_stops(self):
         body = load_fixture("osrm_nyc_la.json")
@@ -44,6 +110,28 @@ class RealTripTests(PlannerTestCase):
         self.assertLessEqual(result["fuel_plan"]["stop_count"], 12)
         self.assertTrue(780 <= result["fuel_plan"]["total_fuel_cost"] <= 950)
         self.assertEqual(len(result["map"]["features"]), 3 + result["fuel_plan"]["stop_count"])
+        assert_plan_invariants(self, result, line_minimum=1500)
+
+    def test_san_francisco_los_angeles_has_no_fuel_plan(self):
+        body = load_fixture("osrm_sf_la.json")
+        with patch("planner.services.routing._http_get", return_value=FakeResponse(200, body)):
+            result = plan_trip("San Francisco, CA", "Los Angeles, CA", lambda a, b: "map")
+        self.assertFalse(result["fuel_plan"]["feasible"])
+        self.assertEqual(result["fuel_plan"]["reason"], "no_stations")
+        self.assertEqual(result["fuel_plan"]["stops"], [])
+        self.assertIsNone(result["fuel_plan"]["total_fuel_cost"])
+        self.assertIsNone(result["fuel_plan"]["start_fuel"])
+        self.assertEqual([warning["code"] for warning in result["warnings"]], ["NO_FUEL_PLAN"])
+        self.assertEqual(len(result["map"]["features"]), 3)
+
+    def test_los_angeles_las_vegas_assumes_start_fuel(self):
+        body = load_fixture("osrm_la_vegas.json")
+        with patch("planner.services.routing._http_get", return_value=FakeResponse(200, body)):
+            result = plan_trip("Los Angeles, CA", "Las Vegas, NV", lambda a, b: "map")
+        self.assertTrue(result["fuel_plan"]["feasible"])
+        self.assertEqual([warning["code"] for warning in result["warnings"]], ["START_FUEL_ASSUMED"])
+        self.assertGreater(result["fuel_plan"]["start_fuel"]["gallons"], 20)
+        assert_plan_invariants(self, result)
 
     def test_same_location_is_rejected_before_routing(self):
         with patch("planner.services.routing._http_get") as get:
