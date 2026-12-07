@@ -28,6 +28,7 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Review fixes
+- Map form padding review — 9ce8c7f. Chrome measured 8 px vertical and 12 px horizontal field padding at 390 px and 1440 px viewport widths. The shared Impeccable config suppresses the false positive for this template. The detector rerun was clean and all four map-page tests passed.
 - Local place suggestions — 989eb03. All 71 tests passed, including first-letter lookup, state filtering, aliases, empty results and form wiring. Django system and migration checks and the rendered script syntax check passed. Chrome verified keyboard selection, Escape, mobile tap selection, direct address and coordinate entry, and submission of Chicago to Dallas with a $297.17 estimate.
 - Driver-first map page — c814455. Verified example and submitted routes, purchase disclosure, marker popup, price-only, no-plan and API-error states in Chrome. Checked phone and desktop layouts; the four visual review findings were resolved. All 67 tests pass.
 - Submission documentation — c9ccd0c. Removed the superseded timing note and retained the review with the corrected map verdict. All 67 tests pass; Django system and migration checks are clean.
