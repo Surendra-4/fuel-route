@@ -41,6 +41,20 @@ class ApiTests(PlannerTestCase):
                     result = self.client.post("/api/route/", {"start": "Chicago, IL", "finish": "Dallas, TX"})
                 self.assertEqual(result.status_code, 200)
 
+    def test_post_without_trailing_slash(self):
+        with patch(
+            "planner.services.routing._http_get",
+            return_value=FakeResponse(200, load_fixture("osrm_chicago_dallas.json")),
+        ):
+            response = self.client.post(
+                "/api/route",
+                {"start": "Chicago, IL", "finish": "Dallas, TX"},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertNotIn("<html", response.content.decode().lower())
+
     def test_validation(self):
         for query, field, code in (({"start": "Chicago, IL"}, "finish", "MISSING_PARAMETER"), ({"start": ""}, "start", "MISSING_PARAMETER"), ({}, "start", "MISSING_PARAMETER"), ({"start": "x" * 201, "finish": "Dallas"}, "start", "INVALID_PARAMETER")):
             response = self.client.get("/api/route/", query)

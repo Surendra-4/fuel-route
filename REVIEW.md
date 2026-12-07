@@ -7,7 +7,7 @@ Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; thi
 Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (3):** an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1–S4 are done.
+- **Should fix (2):** page layout and missing `PROGRESS.md` records. S1–S5 are done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -139,10 +139,11 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Fix: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors`.
 - Done: linked attribution is present in the map page and covered by the focused map-page test.
 
-**S5. `POST /api/route` without the trailing slash returns an HTML 500**
+**S5. `POST /api/route` without the trailing slash returns an HTML 500 — DONE**
 - Files: `planner/urls.py`, `config/settings.py`.
 - Problem: with `DEBUG=1`, which is what the README sets up, Django raises a `RuntimeError` and returns a 69 KB HTML error page. With `DEBUG` off it answers 301 and the client loses the body. `GET` without the slash redirects correctly.
 - Fix: accept both forms, for example `re_path(r"^api/route/?$", ...)`, and add a test.
+- Done: the route URL accepts both slash forms and the API regression test confirms a 200 JSON response for no-slash POST.
 
 **S6. Map page layout on long routes, and overlapping markers**
 - File: `planner/templates/planner/map.html`, lines 17–19 and 147–155.
