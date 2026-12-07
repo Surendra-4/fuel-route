@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 5769f67e-eb6a-48a7-ac5f-b42554de2657
+
+localResources:
+  collections:
+    - ../docs/fuel-route.postman_collection.json
