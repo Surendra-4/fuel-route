@@ -2,13 +2,12 @@
 
 from dataclasses import dataclass
 from numbers import Real
-import time
 
 import requests
 from django.conf import settings
 
 from planner.services.errors import PlannerError
-from planner.services.http import MinInterval, log_request, session
+from planner.services.http import MinInterval, limited_get
 
 _limiter = MinInterval(lambda: settings.FUEL_PLANNER["ROUTING_MIN_INTERVAL_SECONDS"])
 
@@ -23,20 +22,7 @@ class Route:
 
 def _http_get(url, params, timeout):
     """Perform one logged OSRM HTTP request."""
-    _limiter.wait()
-    started = time.perf_counter()
-    try:
-        response = session.get(
-            url,
-            params=params,
-            timeout=timeout,
-            headers={"User-Agent": settings.FUEL_PLANNER["HTTP_USER_AGENT"]},
-        )
-    except Exception:
-        log_request(url, "failed", started)
-        raise
-    log_request(url, response.status_code, started)
-    return response
+    return limited_get(_limiter, url, params, timeout)
 
 
 def _unavailable(message="Routing service is unavailable."):
