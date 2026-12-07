@@ -47,6 +47,7 @@
 - S1 follow-up — a704fe5. Both sparse California starts were verified over HTTP and in Chrome: the source of the start-fuel price is visible on the map and in the table without counting a purchase.
 
 ## Deviations from the plan
+- M6.3 — b21b497. The request to push all workspace changes included the existing Gemini hooks and Postman workspace configuration. The hook commands passed shell syntax checks, and the Postman workspace resolves to the committed collection.
 - At the user's request, both M4.3 location fields query `GET /api/places/?q=…` for up to eight matches from the local place table as the driver types. This reuses the loaded city names and requires no new dependency or external service.
 - At the user's request, M4.3 now groups the form and estimates in a desktop rail and places the summary before the map on phones. Purchase details use native disclosure. `PRODUCT.md` records the driver-first brief for the requested Impeccable workflow; neither the API nor its dependencies changed.
 - At the reviewed revision, the M4 trip/API checks, M5 traceability and timing records, and parts of the M6 README were incomplete. S2, S3 and S7 close those gaps. The map previously used a minimum height and unlinked attribution; S4 and S6 restore the planned behavior.
