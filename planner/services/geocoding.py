@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 import hashlib
 import math
 import re
-import time
 
 import requests
 from django.conf import settings
@@ -13,7 +12,7 @@ from django.db.models import Case, Q, When
 
 from planner.models import Place
 from planner.services.errors import PlannerError
-from planner.services.http import MinInterval, log_request, session
+from planner.services.http import MinInterval, limited_get
 from planner.services.textnorm import US_STATES, normalize_place, state_code
 
 _COORDINATE_RE = re.compile(r"^(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$")
@@ -36,24 +35,18 @@ class ResolvedLocation:
 
 def _http_get(url, params, timeout):
     """Perform one logged Nominatim HTTP request."""
-    _limiter.wait()
-    started = time.perf_counter()
-    try:
-        response = session.get(
-            url,
-            params=params,
-            timeout=timeout,
-            headers={"User-Agent": settings.FUEL_PLANNER["HTTP_USER_AGENT"]},
-        )
-    except Exception:
-        log_request(url, "failed", started)
-        raise
-    log_request(url, response.status_code, started)
-    return response
+    return limited_get(_limiter, url, params, timeout)
 
 
-def _error(status: int, code: str, message: str, field: str) -> PlannerError:
-    return PlannerError(status, code, message, field)
+def _not_found(text: str, field: str) -> PlannerError:
+    return PlannerError(
+        422, "LOCATION_NOT_FOUND",
+        f'Could not find "{text}" in the USA. Try "City, ST" or "lat,lon".', field,
+    )
+
+
+def _unavailable(field: str, message: str = "The geocoding service is unavailable.") -> PlannerError:
+    return PlannerError(502, "GEOCODER_UNAVAILABLE", message, field)
 
 
 def _in_usa(lat: float, lon: float) -> bool:
@@ -68,7 +61,7 @@ def _in_usa(lat: float, lon: float) -> bool:
 
 def _check_usa(lat: float, lon: float, field: str) -> None:
     if not math.isfinite(lat) or not math.isfinite(lon) or not _in_usa(lat, lon):
-        raise _error(422, "OUTSIDE_USA", "The location is outside the USA.", field)
+        raise PlannerError(422, "OUTSIDE_USA", "The location is outside the USA.", field)
 
 
 def suggest_places(query: str) -> list[str]:
@@ -161,47 +154,32 @@ def _geocode_remote(text: str, field: str) -> ResolvedLocation:
     try:
         response = _http_get(url, params=params, timeout=timeout)
     except requests.Timeout as exc:
-        raise _error(504, "GEOCODER_TIMEOUT", "The geocoding service timed out.", field) from exc
+        raise PlannerError(504, "GEOCODER_TIMEOUT", "The geocoding service timed out.", field) from exc
     except requests.RequestException as exc:
-        raise _error(
-            502, "GEOCODER_UNAVAILABLE", "The geocoding service is unavailable.", field
-        ) from exc
+        raise _unavailable(field) from exc
     if response.status_code != 200:
-        raise _error(
-            502, "GEOCODER_UNAVAILABLE", "The geocoding service is unavailable.", field
-        )
+        raise _unavailable(field)
     try:
         body = response.json()
     except (ValueError, TypeError, AttributeError) as exc:
-        raise _error(
-            502, "GEOCODER_UNAVAILABLE", "The geocoding service returned invalid JSON.", field
-        ) from exc
+        raise _unavailable(field, "The geocoding service returned invalid JSON.") from exc
     if not isinstance(body, list):
-        raise _error(
-            502, "GEOCODER_UNAVAILABLE", "The geocoding service returned an invalid response.", field
-        )
+        raise _unavailable(field, "The geocoding service returned an invalid response.")
     if not body:
         cache.set(
             _geocode_cache_key(text), _NOT_FOUND,
             timeout=settings.FUEL_PLANNER["GEOCODE_CACHE_SECONDS"],
         )
-        raise _error(
-            422, "LOCATION_NOT_FOUND",
-            f'Could not find "{text}" in the USA. Try "City, ST" or "lat,lon".', field
-        )
+        raise _not_found(text, field)
     item = body[0]
     try:
         lat = float(item["lat"])
         lon = float(item["lon"])
         name = str(item["display_name"])[:120]
     except (KeyError, TypeError, ValueError) as exc:
-        raise _error(
-            502, "GEOCODER_UNAVAILABLE", "The geocoding service returned an invalid place.", field
-        ) from exc
+        raise _unavailable(field, "The geocoding service returned an invalid place.") from exc
     if not math.isfinite(lat) or not math.isfinite(lon):
-        raise _error(
-            502, "GEOCODER_UNAVAILABLE", "The geocoding service returned an invalid place.", field
-        )
+        raise _unavailable(field, "The geocoding service returned an invalid place.")
     cache.set(
         _geocode_cache_key(text), {"lat": lat, "lon": lon, "name": name},
         timeout=settings.FUEL_PLANNER["GEOCODE_CACHE_SECONDS"],
@@ -217,7 +195,7 @@ def resolve_location(text: str, field: str) -> ResolvedLocation:
     if match:
         lat, lon = float(match.group(1)), float(match.group(2))
         if not -90 <= lat <= 90 or not -180 <= lon <= 180:
-            raise _error(422, "INVALID_COORDINATES", "Latitude or longitude is out of range.", field)
+            raise PlannerError(422, "INVALID_COORDINATES", "Latitude or longitude is out of range.", field)
         _check_usa(lat, lon, field)
         return ResolvedLocation(
             text, f"{lat:.5f}, {lon:.5f}", lat, lon, "coordinates"
@@ -228,18 +206,12 @@ def resolve_location(text: str, field: str) -> ResolvedLocation:
         return local
 
     if not settings.FUEL_PLANNER["GEOCODER_FALLBACK_ENABLED"]:
-        raise _error(
-            422, "LOCATION_NOT_FOUND",
-            f'Could not find "{text}" in the USA. Try "City, ST" or "lat,lon".', field
-        )
+        raise _not_found(text, field)
 
     key = _geocode_cache_key(text)
     cached = cache.get(key)
-    if cached == _NOT_FOUND or cached == {"not_found": True}:
-        raise _error(
-            422, "LOCATION_NOT_FOUND",
-            f'Could not find "{text}" in the USA. Try "City, ST" or "lat,lon".', field
-        )
+    if cached == _NOT_FOUND:
+        raise _not_found(text, field)
     if isinstance(cached, dict) and {"lat", "lon", "name"}.issubset(cached):
         lat, lon, name = float(cached["lat"]), float(cached["lon"]), str(cached["name"])
         _check_usa(lat, lon, field)
