@@ -28,6 +28,7 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Review fixes
+- Endpoint pointers — 0834295. Chrome verified the finish badge and price-source marker together in Las Vegas.
 - M1 marker visibility — 43bc725; S1 sparse-start pricing — 9a77895.
 - S2 regression coverage — 071abd8; S3 README corrections — fe070b1.
 - S4 linked map attribution — 64211fe; S5 slashless POST alias — 71b565a.

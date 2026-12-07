@@ -78,7 +78,7 @@ Optional `.env` variables are `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOW
 
 ## Performance
 
-Measured locally on the recorded New York to Los Angeles route, core processing took 0.012–0.030 seconds, the resampled line had 5,599 points, and the serialized plan was 135,884 bytes. In a fresh clone, cold end-to-end requests took 0.38–0.83 seconds for Chicago → Dallas, 1.20–2.22 seconds for New York → Los Angeles, and 2.25–2.38 seconds for Seattle → Miami. Warm end-to-end requests took about 10 ms, 13 ms, and 13 ms respectively. The earlier 0.002-second warm figure was planner-internal time, not the full HTTP request.
+Measured locally on the recorded New York to Los Angeles route, core processing took 0.012–0.030 seconds, the resampled line had 5,599 points, and the serialized plan was 135,884 bytes. In a fresh clone, cold end-to-end requests took 0.38–0.83 seconds for Chicago → Dallas, 1.20–2.22 seconds for New York → Los Angeles, and 2.25–2.38 seconds for Seattle → Miami. Warm end-to-end requests took about 10 ms, 13 ms, and 13 ms respectively.
 
 ## OSRM and attribution
 

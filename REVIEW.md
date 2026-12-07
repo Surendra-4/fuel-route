@@ -24,7 +24,7 @@ The original review verified every requirement in `ASSIGNMENT.md` by running the
 | Requirement (from `ASSIGNMENT.md`) | Met | Evidence |
 |---|---|---|
 | API takes start and finish locations within the USA | Yes | `GET` and `POST` (JSON, URL-encoded form, multipart form) all return 200. `City, ST`, `City ST`, a bare city, `lat,lon` and free-text addresses all resolve. A point in London returns 422 `OUTSIDE_USA` |
-| Return a map of the route | Yes, with a defect | The response carries a GeoJSON FeatureCollection (route line of 99–6,610 points, start, finish, stops). `/map/` draws it. The markers are barely visible: see M1 |
+| Return a map of the route | Yes | `/map/` draws the GeoJSON route, endpoints, and purchase stops. M1 and S6 fixed marker visibility and overlap; S1 adds a price-source marker when no fuel is bought at the pricing station. Verified in Chrome. |
 | Optimal fuel stops, cost-effective by price | Yes | The optimiser matched an independent brute-force solver on 500 random cases with 0 differences. New York → Los Angeles costs $864.92 against $956.56 for the same gallons at the average station price. One weakness in sparse areas: see S1 |
 | 500-mile range, multiple fuel-ups shown | Yes | No leg exceeded 500 miles and the tank never exceeded 50 gallons in any response. New York → Los Angeles has 7 stops, Seattle → Miami 9 |
 | Total money spent at 10 mpg | Yes | `total_gallons` equals distance ÷ 10 in every response (2,799.0 miles → 279.90 gallons). Each cost equals gallons × price and the total equals the sum of its parts |
