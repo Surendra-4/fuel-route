@@ -1,13 +1,13 @@
 # Review of the finished project
 
-Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; this file is the only addition.
+Originally reviewed 2026-12-07 at commit `f92b811`. Measurements and findings describe that revision; completion notes record the subsequent fixes.
 
 ## Summary
 
-Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
+The original review verified every requirement in `ASSIGNMENT.md` by running the project. All eight must-fix and should-fix findings are now addressed; the nice-to-have list was not part of this pass.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (1):** missing `PROGRESS.md` records. S1–S6 are done.
+- **Should fix (0):** S1–S7 are done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -151,7 +151,8 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Problem: the map only has a `min-height`, so it stretches to the height of the sidebar. With seven stops the page becomes taller than the window, the route is fitted to the oversized map, and scrolling the table scrolls the map away. Separately, when the first stop is in the start city both markers sit on the same point and their labels overprint ("A" on top of "1").
 - Fix: `main { height: calc(100vh - 64px); }`, `#map { height: 100%; }`, `aside { overflow-y: auto; }`. Draw A and B with a different shape or a small offset and a higher `zIndexOffset`.
 
-**S7. `PROGRESS.md` is missing records the plan required**
+**S7. `PROGRESS.md` is missing records the plan required — DONE**
+- Recorded live cold/warm HTTP timings, deviations, completion status, and named tests for all 25 cases in §12.1. Verified the case order and test references against the files. All 66 tests pass; Django reports no system issues or pending migrations.
 - File: `PROGRESS.md`.
 - Problem: there is no table 12.1 → test mapping (step M5.2) and no live New York → Los Angeles cold and warm timings (step M5.1). "Next step" still says "final clean-status check". "Deviations" is empty although the differences in section 3 exist.
 - Fix: add the mapping and the timings, set the status to finished, and list the deviations.

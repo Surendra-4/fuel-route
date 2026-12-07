@@ -1,8 +1,7 @@
 # Progress
 
 ## Current status
-- Current milestone: M6 — Submission complete
-- Next step: final clean-status check
+- Finished: M0–M6 and the must-fix/should-fix review. Nice-to-have items remain outside this pass.
 
 ## Done
 - M0.1 repository hygiene and initial required files — 61348b7
@@ -28,10 +27,55 @@
 - M6.2 Postman v2.1 collection with seven requests — 2c307cc + dcdc1ec
 - M6.3 final verification and fresh-clone run — 35485fb
 
+## Review fixes
+- M1 marker visibility — 43bc725; S1 sparse-start pricing — 9a77895.
+- S2 regression coverage — 071abd8; S3 README corrections — fe070b1.
+- S4 linked map attribution — 64211fe; S5 slashless POST alias — 71b565a.
+- S6 viewport and endpoint markers — 021bded. Verified the seven-stop New York → Los Angeles route in Chrome at 1440 × 800.
+- S7 records the live measurements and test mapping below.
+
 ## Deviations from the plan
+- At the reviewed revision, the M4 trip/API checks, M5 traceability and timing records, and parts of the M6 README were incomplete. S2, S3 and S7 close those gaps. The map previously used a minimum height and unlinked attribution; S4 and S6 restore the planned behavior.
+- Endpoint coordinates in the response's `start` and `finish` objects retain resolver precision rather than being rounded to five decimals (nice-to-have N5).
+- The build used extra bookkeeping/follow-up commits rather than exactly one per step. Small additions included the shared request logger, numeric response validation helper and a non-positive trip length test.
+- S5 adds an unnamed slashless route alias without changing the named canonical URL.
 - Review S1: when no station is within `START_ZONE_MILES`, the optimizer may choose any station within one tank instead of forcing the nearest station; response stops buying under 0.005 gallons are omitted and the warning names the priced station.
 
 ## Blocked
+
+## Live HTTP timings (M5.1)
+New York, NY → Los Angeles, CA on 2026-12-07, local development server, compressed HTTP response, empty temporary file cache. After opening the map page, the first API call took **1.211 s** (miss; one OSRM call of 1.124 s) and the immediate repeat **0.0126 s** (hit; zero OSRM calls). With a completely fresh process and no map-page warmup, the pair took 1.503 s and 0.0123 s. These are end-to-end times, not the isolated core measurements below.
+
+## Runtime case coverage (M5.2)
+Each row follows one case in `PLAN.md` §12.1, in order. References are `module.test_method` under `planner/tests/`.
+
+| Runtime case | Named regression tests |
+|---|---|
+| OSRM server down, slow or rate-limiting | `test_routing.test_upstream_errors` |
+| Calls spaced out | `test_routing.test_min_interval` |
+| OSRM snaps a far-off point to a road | `test_routing.test_snap_distances_are_checked` |
+| No drivable route (for example to Hawaii) | `test_api.test_routing_errors` |
+| OSRM answers with a route line that cannot be decoded | `test_edge_cases.test_route_geometry_decode_failure_is_routing_unavailable` |
+| No station near the route (San Francisco → Los Angeles) | `test_trip.test_san_francisco_los_angeles_has_no_fuel_plan` |
+| First station far from the start (Los Angeles → anywhere) | `test_trip.test_los_angeles_las_vegas_assumes_start_fuel` |
+| A stretch over 500 miles without stations | `test_optimizer.test_infeasible_reasons` |
+| Canadian rows | `test_loaders.test_duplicates_non_us_bad_prices_and_padded_city` |
+| Duplicate station IDs with different prices | `test_loaders.test_duplicates_non_us_bad_prices_and_padded_city` |
+| Several stations in one city share coordinates | `test_stations.test_cheapest_colocated_station` |
+| Price ties and co-located stations in the optimiser | `test_optimizer.test_subset_oracle_with_colocated_stations_and_price_ties` |
+| City typed without a state | `test_geocoding.test_local_forms_and_state_guess` |
+| Unknown place, typo, or non-US place | `test_geocoding.test_not_found_is_cached`; `test_geocoding.test_remote_outside_usa` |
+| Nominatim down or slow | `test_geocoding.test_geocoder_errors_are_not_cached` |
+| Repeated geocoder lookup | `test_geocoding.test_geocoder_success_and_cache`; `test_geocoding.test_not_found_is_cached` |
+| Start equals finish, or a route under 0.1 mile | `test_trip.test_same_location_is_rejected_before_routing`; `test_edge_cases.test_routing_distance_under_point_one_is_same_location` |
+| Very short trip (a few miles) | `test_edge_cases.test_short_trip_with_station_has_small_plan`; `test_edge_cases.test_short_trip_without_near_station_reports_no_stations` |
+| Blank, missing or over-long inputs; malformed JSON; unsupported body type; wrong method | `test_api.test_validation`; `test_api.test_errors_and_methods` |
+| Station table empty (loader not run) | `test_api.test_no_stations` |
+| Large payload | `test_performance.test_new_york_route_processing_budget`; `test_api.test_gzip_response` |
+| Stale cache after reloading stations or changing settings | `test_loaders.test_load_clears_cached_results`; `test_edge_cases.test_cache_key_changes_when_planner_setting_changes` |
+| Tests reaching the network | `test_base.test_real_request_fails` |
+| NumPy types in JSON | `test_edge_cases.test_json_serialization_contains_no_numpy_scalars` |
+| Station names or query text injected into the page | `test_map_page.test_root_redirects_and_query_is_escaped`; `test_map_page.test_map_page_assets_and_form` |
 
 ## Milestone self-checks
 - M0: Django 6.1.4 is the current PyPI release in the 6.1 line. The project skeleton passes checks and migrations.
