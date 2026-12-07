@@ -32,7 +32,7 @@
 - S2 regression coverage — 071abd8; S3 README corrections — fe070b1.
 - S4 linked map attribution — 64211fe; S5 slashless POST alias — 71b565a.
 - S6 viewport and endpoint markers — 021bded. Verified the seven-stop New York → Los Angeles route in Chrome at 1440 × 800.
-- S7 records the live measurements and test mapping below.
+- S7 live measurements and test mapping — 502401c. Final verification: all 66 tests passed; the system check and migration check were clean.
 
 ## Deviations from the plan
 - At the reviewed revision, the M4 trip/API checks, M5 traceability and timing records, and parts of the M6 README were incomplete. S2, S3 and S7 close those gaps. The map previously used a minimum height and unlinked attribution; S4 and S6 restore the planned behavior.
