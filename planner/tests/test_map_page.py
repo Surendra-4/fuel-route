@@ -11,6 +11,7 @@ class MapPageTests(PlannerTestCase):
         self.assertIn("sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=", body)
         self.assertIn("sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=", body)
         self.assertIn("tile.openstreetmap.org", body)
+        self.assertIn('href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', body)
         self.assertIn("/api/route/", body)
         self.assertIn(".route-marker { display: flex; align-items: center; justify-content: center;", body)
         self.assertIn(".route-marker-start, .route-marker-finish { background: #b34d2e; }", body)

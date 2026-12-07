@@ -7,7 +7,7 @@ Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; thi
 Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (4):** a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1, S2, and S3 are done.
+- **Should fix (3):** an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1–S4 are done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -133,10 +133,11 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Fix: add an "Inputs" section with the five forms and the call count for each; name Nominatim under attribution; add the sparse-coverage limitation with the San Francisco example; correct the warm figure and add the coast-to-coast timings from section 2; add `cp .env.example .env` and `python manage.py runserver` to the `pip` block.
 - Done: README now documents all input forms and fallback call counts, sparse California coverage, end-to-end timings, both setup paths, and Nominatim attribution. `check` and the map-page tests pass.
 
-**S4. OpenStreetMap attribution has no link**
+**S4. OpenStreetMap attribution has no link — DONE**
 - File: `planner/templates/planner/map.html`, line 75.
 - Problem: the tile attribution reads `© OpenStreetMap contributors` as plain text. The plan and OpenStreetMap's attribution guidance expect a link to the copyright page.
 - Fix: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors`.
+- Done: linked attribution is present in the map page and covered by the focused map-page test.
 
 **S5. `POST /api/route` without the trailing slash returns an HTML 500**
 - Files: `planner/urls.py`, `config/settings.py`.
