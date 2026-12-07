@@ -7,7 +7,7 @@ Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; thi
 Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (2):** page layout and missing `PROGRESS.md` records. S1–S5 are done.
+- **Should fix (1):** missing `PROGRESS.md` records. S1–S6 are done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -145,7 +145,8 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - Fix: accept both forms, for example `re_path(r"^api/route/?$", ...)`, and add a test.
 - Done: the route URL accepts both slash forms and the API regression test confirms a 200 JSON response for no-slash POST.
 
-**S6. Map page layout on long routes, and overlapping markers**
+**S6. Map page layout on long routes, and overlapping markers — DONE**
+- Verified with the map/API tests, JavaScript syntax check, and the seven-stop New York → Los Angeles route in Chrome at 1440 × 800. The route fits in the viewport and stop 1 is readable below A.
 - File: `planner/templates/planner/map.html`, lines 17–19 and 147–155.
 - Problem: the map only has a `min-height`, so it stretches to the height of the sidebar. With seven stops the page becomes taller than the window, the route is fitted to the oversized map, and scrolling the table scrolls the map away. Separately, when the first stop is in the start city both markers sit on the same point and their labels overprint ("A" on top of "1").
 - Fix: `main { height: calc(100vh - 64px); }`, `#map { height: 100%; }`, `aside { overflow-y: auto; }`. Draw A and B with a different shape or a small offset and a higher `zIndexOffset`.

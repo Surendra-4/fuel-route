@@ -13,9 +13,13 @@ class MapPageTests(PlannerTestCase):
         self.assertIn("tile.openstreetmap.org", body)
         self.assertIn('href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', body)
         self.assertIn("/api/route/", body)
+        self.assertIn("main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100vh - 64px); }", body)
+        self.assertIn("#map { height: 100%; }", body)
+        self.assertIn("aside { padding: 18px; background: #fff; overflow-y: auto; }", body)
         self.assertIn(".route-marker { display: flex; align-items: center; justify-content: center;", body)
         self.assertIn(".route-marker-start, .route-marker-finish { background: #b34d2e; }", body)
-        self.assertIn('className: "route-marker route-marker-" + kind', body)
+        self.assertIn("const iconAnchor = endpoint ? [15, 47] : [15, 15];", body)
+        self.assertIn("zIndexOffset: endpoint ? 1000 : 0", body)
         self.assertNotIn("innerHTML", open("planner/templates/planner/map.html").read())
 
     def test_root_redirects_and_query_is_escaped(self):
