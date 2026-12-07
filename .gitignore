@@ -6,3 +6,16 @@ db.sqlite3
 .cache/
 .DS_Store
 staticfiles/
+
+# Local planning and development tools
+/AGENTS.md
+/ASSIGNMENT.md
+/CLAUDE.md
+/PLAN.md
+/PRODUCT.md
+/PROGRESS.md
+/REVIEW.md
+/.gemini/
+/.impeccable/
+/.postman/
+/postman/
