@@ -177,7 +177,10 @@ def plan_fuel(
         return FuelPlan(False, "no_stations")
     if pos[0] > range_miles:
         return FuelPlan(False, "first_station_out_of_range")
-    zone_limit = min(max(start_zone_miles, pos[0]), range_miles)
+    if pos[0] <= start_zone_miles + EPS:
+        zone_limit = min(start_zone_miles, range_miles)
+    else:
+        zone_limit = range_miles
     objective, chosen = choose_stops(
         pos, price, total_miles, range_miles, mpg, stop_penalty, zone_limit
     )

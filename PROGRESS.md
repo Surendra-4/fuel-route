@@ -29,6 +29,7 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Deviations from the plan
+- Review S1: when no station is within `START_ZONE_MILES`, the optimizer may choose any station within one tank instead of forcing the nearest station; response stops buying under 0.005 gallons are omitted and the warning names the priced station.
 
 ## Blocked
 

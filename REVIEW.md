@@ -7,7 +7,7 @@ Reviewed 2026-12-07 at commit `f92b811`. Nothing in the project was changed; thi
 Every requirement in `ASSIGNMENT.md` is met, and I verified each one by running the project rather than reading it. The code follows `PLAN.md` closely and the fuel arithmetic is correct. There is one thing to fix before submitting, and a short list worth fixing.
 
 - **Must fix (0):** M1 is done. The start, finish and fuel-stop markers now render as visible, centered map markers with distinct endpoint colors.
-- **Should fix (7):** a pricing weakness for trips that start where the price list has no stations, tests the plan asked for that were never written, README gaps and one inaccurate timing claim, a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records.
+- **Should fix (6):** tests the plan asked for that were never written, README gaps and one inaccurate timing claim, a missing licence link, an HTML 500 on one request shape, page layout, and missing `PROGRESS.md` records. S1 is done.
 - **Nice to have (12):** small code-quality and polish items.
 
 ## How this was checked
@@ -97,7 +97,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 
 ### Should fix
 
-**S1. Trips that start where the price list has no stations get a poor first stop**
+**S1. Trips that start where the price list has no stations get a poor first stop — DONE**
 - File: `planner/services/optimizer.py`, line 180 (`zone_limit`), following `PLAN.md` section 7.5. The code is faithful to the plan; the weakness is in the plan's rule.
 - Problem: when no station lies in the first 25 miles, the first station on the route is forced as the first stop and all fuel burned before it is charged at its price, however expensive it is. I re-ran the project's own optimiser with the first stop free to be any station within one tank:
 
@@ -110,6 +110,7 @@ Across the proxied run, 16 uncached route requests produced exactly 16 routing c
 - A second symptom of the same rule: San Diego, CA → Jacumba, CA returns a "fuel stop" at the destination that buys 0.00 gallons for $0.00.
 - This affects starts in California, Alaska and other thin areas, and Los Angeles is a likely city for a reviewer to try.
 - Fix: when the start zone is empty, let the optimiser choose its first stop from every station reachable on the first tank (`zone_limit = range_miles`) instead of forcing the nearest. With that change a stop at the destination that buys nothing becomes more common (it happens on the two short routes above), so also leave a stop out of `stops` when it buys under 0.005 gallons and name the station whose price was used in the `START_FUEL_ASSUMED` message. Add both shapes as tests. This changes a rule in `PLAN.md`, so it needs your say-so first.
+- Done: the optimizer now selects among all stations reachable on the first tank when the start zone is empty; zero-purchase stops are omitted from the response and the warning names the station whose price is used. Optimizer, trip, and edge-case tests pass. This is an intentional deviation from `PLAN.md`, authorized by the requested review fix.
 
 **S2. Tests the plan called for are missing**
 - Files: `planner/tests/test_trip.py`, `planner/tests/test_api.py`.

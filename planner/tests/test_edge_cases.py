@@ -51,6 +51,18 @@ class EdgeCaseTests(PlannerTestCase):
         self.assertEqual(core["fuel_plan"]["reason"], "no_stations")
         self.assertEqual(core["warnings"][0]["code"], "NO_FUEL_PLAN")
 
+    def test_zero_purchase_start_stop_is_omitted_and_named_in_warning(self):
+        self.station(latitude=40.0, longitude=-99.9)
+        core = build_core(self.route(50.0), (40.0, -100.0), (40.0, -99.9))
+
+        fuel_plan = core["fuel_plan"]
+        self.assertTrue(fuel_plan["feasible"])
+        self.assertEqual(fuel_plan["stop_count"], 0)
+        self.assertEqual(fuel_plan["stops"], [])
+        warning = core["warnings"][0]
+        self.assertEqual(warning["code"], "START_FUEL_ASSUMED")
+        self.assertIn("Edge Station", warning["message"])
+
     def test_route_geometry_decode_failure_is_routing_unavailable(self):
         self.station()
         with self.assertRaises(PlannerError) as raised:

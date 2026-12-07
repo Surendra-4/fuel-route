@@ -29,8 +29,17 @@ def lp_cost(pos, prices, total):
     return result.fun
 
 
+def sparse_start_lp_cost(pos, prices, total):
+    costs = [
+        lp_cost(pos[index:], prices[index:], total)
+        for index, position in enumerate(pos)
+        if position <= 500
+    ]
+    return min(costs)
+
+
 def subset_optimum(pos, prices, total, penalty, zone):
-    zone_limit = min(max(zone, pos[0]), 500)
+    zone_limit = zone if pos[0] <= zone else 500
     optimum = math.inf
     for count in range(1, len(pos) + 1):
         for indices in itertools.combinations(range(len(pos)), count):
@@ -72,6 +81,21 @@ class OptimizerTests(PlannerTestCase):
                 for value in (plan.fuel_cost, plan.start_fuel_gallons,
                               plan.start_fuel_cost, plan.objective):
                     self.assertIsNone(value)
+
+    def test_sparse_start_can_choose_any_reachable_station(self):
+        plan = solve([100, 150], [6.399, 3.0], 400, penalty=5, zone=25)
+
+        self.assertTrue(plan.feasible)
+        self.assertEqual([stop.index for stop in plan.stops], [1])
+        self.assertAlmostEqual(plan.start_fuel_gallons, 15.0)
+        self.assertAlmostEqual(plan.fuel_cost, 120.0)
+
+    def test_zero_purchase_stop_is_retained_for_start_fuel_accounting(self):
+        plan = solve([100], [3.0], 100, zone=25)
+
+        self.assertTrue(plan.feasible)
+        self.assertEqual(len(plan.stops), 1)
+        self.assertLess(plan.stops[0].gallons, 0.005)
 
     def test_nonpositive_trip_length(self):
         for total in (0, -1):
@@ -133,7 +157,10 @@ class OptimizerTests(PlannerTestCase):
             total = pos[-1] + rng.uniform(1, 500)
             prices = [rng.uniform(2.7, 4.4) for _ in pos]
             with self.subTest(case=case):
-                self.assertAlmostEqual(solve(pos, prices, total).fuel_cost, lp_cost(pos, prices, total))
+                self.assertAlmostEqual(
+                    solve(pos, prices, total).fuel_cost,
+                    sparse_start_lp_cost(pos, prices, total),
+                )
 
     def test_stop_count_decreases_or_holds_with_penalty(self):
         rng = random.Random(904)

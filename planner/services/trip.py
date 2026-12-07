@@ -194,10 +194,18 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
         }
         warnings.append({"code": "NO_FUEL_PLAN", "message": _no_plan_message(reason, selected_candidates, route.distance_miles, widest)})
     else:
-        stops = [
-            _stop_payload(stop, selected_candidates[stop.index], index, number)
-            for number, stop in enumerate(selected_plan.stops, 1)
-        ]
+        stops = []
+        for stop in selected_plan.stops:
+            if stop.gallons < 0.005:
+                continue
+            stops.append(
+                _stop_payload(
+                    stop,
+                    selected_candidates[stop.index],
+                    index,
+                    len(stops) + 1,
+                )
+            )
         for stop in stops:
             features.append({
                 "type": "Feature",
@@ -237,7 +245,9 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
                     f"so stations up to {_g(selected_width)} miles away were used."
                 ),
             })
-        first_mile = selected_candidates[selected_plan.stops[0].index].route_mile
+        first_candidate = selected_candidates[selected_plan.stops[0].index]
+        first_mile = first_candidate.route_mile
+        first_station_name = index.info[first_candidate.station][0]
         zone = float(planner["START_ZONE_MILES"])
         if first_mile > zone:
             gallons = first_mile / float(planner["MPG"])
@@ -246,7 +256,7 @@ def build_core(route: Route, start_latlon: tuple[float, float], finish_latlon: t
                 "message": (
                     f"The price list has no station within {_g(zone)} miles of the start. The plan assumes "
                     f"the vehicle sets off with {gallons:.1f} gallons, enough to reach the first listed station, "
-                    "and charges that fuel at that station's price."
+                    f"and charges that fuel at {first_station_name}'s price."
                 ),
             })
     return {
