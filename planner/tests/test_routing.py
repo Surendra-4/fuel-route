@@ -2,7 +2,6 @@ from time import perf_counter
 from unittest.mock import patch
 
 import requests
-from django.test import override_settings
 
 from planner.services.errors import PlannerError
 from planner.services.http import MinInterval

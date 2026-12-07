@@ -1,16 +1,13 @@
 """Trip orchestration tests using recorded, network-free OSRM answers."""
 
 import json
-from io import StringIO
 from unittest.mock import patch
 
-from django.core.management import call_command
-from django.test import override_settings
 
-from planner.models import FuelStation, Place
+from planner.models import FuelStation
 from planner.services.errors import PlannerError
 from planner.services.trip import plan_trip
-from planner.tests.base import PlannerTestCase
+from planner.tests.base import LoadedPlannerTestCase, PlannerTestCase
 from planner.tests.helpers import FakeResponse, encode_polyline, load_fixture, osrm_body
 
 
@@ -77,12 +74,7 @@ def assert_plan_invariants(test_case, payload, line_minimum=0):
     json.dumps(payload)
 
 
-class RealTripTests(PlannerTestCase):
-    @classmethod
-    def setUpTestData(cls):
-        call_command("load_places", stdout=StringIO())
-        call_command("load_stations", stdout=StringIO())
-
+class RealTripTests(LoadedPlannerTestCase):
     def test_chicago_dallas_and_cache(self):
         body = load_fixture("osrm_chicago_dallas.json")
         with patch("planner.services.routing._http_get", return_value=FakeResponse(200, body)) as get:
@@ -162,8 +154,6 @@ class SyntheticTripTests(PlannerTestCase):
             for i, lon in enumerate((-99.9, -99.5, -99.1), 1)
         ])
         geometry = encode_polyline(((40.0, -100.0), (40.0, -99.0)))
-        from planner.services.stations import reset_station_index
-        reset_station_index()
         with patch("planner.services.routing._http_get", return_value=FakeResponse(
             200, osrm_body(85183, 3600, geometry)
         )):

@@ -1,7 +1,6 @@
 from unittest.mock import patch
 
 import requests
-from django.core.cache import cache
 from django.test import override_settings
 from django.conf import settings
 

@@ -1,26 +1,15 @@
-import json
 from unittest.mock import patch
 
 import requests
 from rest_framework.test import APIClient
 
-from planner.models import FuelStation, Place
-from planner.tests.base import PlannerTestCase
+from planner.models import FuelStation
+from planner.tests.base import LoadedPlannerTestCase
 from planner.tests.helpers import FakeResponse, load_fixture
-from planner.services.textnorm import normalize_place
 
 
-class ApiTests(PlannerTestCase):
-    @classmethod
-    def setUpTestData(cls):
-        from django.core.management import call_command
-        from io import StringIO
-        call_command("load_places", stdout=StringIO())
-        call_command("load_stations", stdout=StringIO())
-
-    def setUp(self):
-        super().setUp()
-        self.client = APIClient()
+class ApiTests(LoadedPlannerTestCase):
+    client_class = APIClient
 
     def test_suggest_places_from_first_letter(self):
         labels = self.client.get("/api/places/", {"q": "c"}).json()["places"]

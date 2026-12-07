@@ -28,6 +28,7 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Repository cleanup
+- M4.1 — 396ebb9. Fuel summaries now share one response definition and map points share one GeoJSON builder. All 71 tests passed, including sparse and infeasible routes. The HTTP comparison matched the baseline. Chrome verified the map, purchase table and suggestions at desktop and phone widths.
 - M3.3 — ffb42f7. Routing and geocoding share the rate-limited GET implementation. Both clients retain independent limiters and error responses. The full 71-test suite passed. A local HTTP comparison matched the original route responses, errors, cache behavior and upstream calls.
 
 ## Review fixes

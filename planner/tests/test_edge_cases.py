@@ -4,15 +4,11 @@ import json
 from unittest.mock import patch
 
 from django.conf import settings
-from django.core.cache import cache
 from django.test import override_settings
 
 from planner.models import FuelStation, Place
 from planner.services.errors import PlannerError
-from planner.services.geometry import decode_polyline
 from planner.services.routing import Route
-from planner.services.stations import reset_station_index
-from planner.services.textnorm import normalize_place
 from planner.services.trip import build_core, plan_trip
 from planner.tests.base import PlannerTestCase
 from planner.tests.helpers import FakeResponse, encode_polyline, osrm_body
