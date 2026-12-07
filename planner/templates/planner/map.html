@@ -33,14 +33,19 @@
     .entry { padding-bottom: 20px; }
     .entry h2 { margin-bottom: 18px; }
     .locations { border: 1px solid #b6c3b6; border-radius: 9px; background: white; }
+    .location { position: relative; }
     .field { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 10px; padding: 8px 12px; cursor: text; }
-    .field + .field { border-top: 1px solid var(--rule); }
+    .location + .location { border-top: 1px solid var(--rule); }
     .field:focus-within { outline: 2px solid var(--green); border-radius: 5px; }
     .field span:last-child { min-width: 0; }
     .field-name { display: block; font-size: .76rem; font-weight: 600; color: var(--muted); }
     .waypoint { text-align: center; font-weight: 700; font-size: .8rem; color: var(--amber); }
     input { width: 100%; padding: 1px 0; border: 0; color: var(--ink); background: transparent; outline: none; caret-color: var(--green); }
     input::placeholder { color: #647267; }
+    .suggestions { position: absolute; z-index: 2; inset: calc(100% + 2px) 0 auto; list-style: none; margin: 0; padding: 4px; max-height: min(14rem, 32dvh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #b6c3b6; border-radius: 7px; background: white; }
+    .suggestions li { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+    .suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--tint); color: var(--green); }
+    #lookup-message:not(:empty, .sr-only) { margin-top: 8px; font-size: .85rem; color: var(--muted); }
     .submit { width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--green); color: white; padding: 11px 15px; border: none; border-radius: 7px; font-weight: 600; cursor: pointer; margin-top: 12px; }
     .submit:hover { background: #153f2a; }
     .submit:active { background: #112e20; }
@@ -128,19 +133,28 @@
       <section class="entry">
         <h2>Plan a trip</h2>
         <form method="get">
-          <div class="locations">
-            <label class="field"><span class="waypoint" aria-hidden="true">A</span>
-              <span><span class="field-name">Starting point</span>
-                <input type="text" name="start" placeholder="e.g. Chicago, IL" value="{{ start }}" required maxlength="200"></span>
-            </label>
-            <label class="field"><span class="waypoint" aria-hidden="true">B</span>
-              <span><span class="field-name">Destination</span>
-                <input type="text" name="finish" placeholder="e.g. Dallas, TX" value="{{ finish }}" required maxlength="200"></span>
-            </label>
+          <div class="locations" data-places-url="{% url 'planner:places' %}">
+            <div class="location">
+              <label class="field"><span class="waypoint" aria-hidden="true">A</span>
+                <span><span class="field-name">Starting point</span>
+                  <input type="text" name="start" placeholder="e.g. Chicago, IL" value="{{ start }}" required maxlength="200"
+                    role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="start-places"></span>
+              </label>
+              <ul class="suggestions" id="start-places" role="listbox" aria-label="Starting point suggestions" hidden></ul>
+            </div>
+            <div class="location">
+              <label class="field"><span class="waypoint" aria-hidden="true">B</span>
+                <span><span class="field-name">Destination</span>
+                  <input type="text" name="finish" placeholder="e.g. Dallas, TX" value="{{ finish }}" required maxlength="200"
+                    role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="finish-places"></span>
+              </label>
+              <ul class="suggestions" id="finish-places" role="listbox" aria-label="Destination suggestions" hidden></ul>
+            </div>
           </div>
           <button type="submit" class="submit">Plan route
             <svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5"/></svg>
           </button>
+          <p id="lookup-message" role="status"></p>
         </form>
         <p id="status" class="status" role="status"></p>
         <noscript>Enable JavaScript to display the route and fuel plan.</noscript>
@@ -199,6 +213,97 @@
     const initialStart = JSON.parse(document.getElementById("init-start").textContent);
     const initialFinish = JSON.parse(document.getElementById("init-finish").textContent);
     const byId = (id) => document.getElementById(id);
+    const placesUrl = document.querySelector(".locations").dataset.placesUrl;
+
+    function enablePlaceSuggestions(field) {
+      const input = field.querySelector("input");
+      const list = field.querySelector(".suggestions");
+      const message = byId("lookup-message");
+      let timer, pending, active;
+
+      function closeList() {
+        clearTimeout(timer);
+        pending?.abort();
+        active = -1;
+        input.removeAttribute("aria-activedescendant");
+        input.setAttribute("aria-expanded", "false");
+        list.hidden = true;
+        list.replaceChildren();
+        message.textContent = "";
+      }
+
+      function choose(option) {
+        input.value = option.textContent;
+        closeList();
+      }
+
+      async function lookup(query) {
+        const request = new AbortController();
+        pending = request;
+        try {
+          const response = await fetch(placesUrl + "?" + new URLSearchParams({q: query}), {signal: request.signal});
+          if (!response.ok) throw new Error();
+          const {places} = await response.json();
+          if (request.signal.aborted) return;
+          for (const name of places) {
+            const option = document.createElement("li");
+            option.id = list.id + "-" + list.children.length;
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            option.textContent = name;
+            option.addEventListener("click", () => choose(option));
+            list.append(option);
+          }
+          list.hidden = places.length === 0;
+          input.setAttribute("aria-expanded", String(!list.hidden));
+          message.classList.toggle("sr-only", !list.hidden);
+          message.textContent = list.hidden ? "No local matches. You can still enter an address."
+            : places.length + (places.length === 1 ? " suggestion available." : " suggestions available.");
+        } catch (error) {
+          if (request.signal.aborted) return;
+          message.classList.remove("sr-only");
+          message.textContent = "Suggestions unavailable. You can still enter a location.";
+        }
+      }
+
+      function scheduleLookup() {
+        closeList();
+        const query = input.value.trim();
+        if (/\p{L}/u.test(query)) timer = setTimeout(() => lookup(query), 140);
+      }
+
+      input.addEventListener("input", scheduleLookup);
+      input.addEventListener("blur", closeList);
+      list.addEventListener("mousedown", event => event.preventDefault());
+      input.addEventListener("keydown", event => {
+        if (event.isComposing) return;
+        if (event.key === "Escape") {
+          closeList();
+          return;
+        }
+        if (event.key === "Enter" && active >= 0) {
+          event.preventDefault();
+          choose(list.children[active]);
+          return;
+        }
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        if (list.hidden) {
+          if (event.key === "ArrowDown") scheduleLookup();
+          return;
+        }
+        event.preventDefault();
+        const last = list.children.length - 1;
+        if (active >= 0) list.children[active].setAttribute("aria-selected", "false");
+        if (event.key === "ArrowDown") active = Math.min(active + 1, last);
+        else active = active < 0 ? last : Math.max(active - 1, 0);
+        const option = list.children[active];
+        option.setAttribute("aria-selected", "true");
+        input.setAttribute("aria-activedescendant", option.id);
+        option.scrollIntoView({block: "nearest"});
+      });
+    }
+
+    document.querySelectorAll(".location").forEach(enablePlaceSuggestions);
     const money = (value) => "$" + Number(value).toFixed(2);
     const miles = (value) => Number(value).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
     const map = window.L && L.map("map", {zoomSnap: 0.25, zoomControl: false});

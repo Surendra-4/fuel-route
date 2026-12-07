@@ -3,6 +3,14 @@ from django.urls import reverse
 
 
 class MapPageTests(PlannerTestCase):
+    def test_location_fields_offer_local_suggestions(self):
+        response = self.client.get("/map/")
+        self.assertContains(response, f'data-places-url="{reverse("planner:places")}"')
+        self.assertContains(response, 'role="combobox"', count=2)
+        for field in ("start", "finish"):
+            self.assertContains(response, f'aria-controls="{field}-places"')
+            self.assertContains(response, f'id="{field}-places" role="listbox"')
+
     def test_start_fuel_row_uses_its_own_price_source(self):
         body = self.client.get("/map/").content.decode()
         self.assertIn("const source = plan.start_fuel.station;", body)

@@ -2,7 +2,7 @@
 
 Fuel Route Planner is a Django 6.1.4 API checked on December 7, 2026. It accepts two US locations, fetches one OSRM driving route, and chooses cost-effective fuel stops using the supplied fuel-price file. It returns route geometry, fuel quantities, costs, warnings, cache metadata, and a GeoJSON map.
 
-On `/map/`, enter a starting point and destination or try an example route. The map shows the drive and numbered stops; the summary gives the next fuel stop and total fuel cost. Open **Fuel breakdown** for gallons, prices and costs by station, including the fuel assumed on board at departure.
+On `/map/`, type a city in either field to see matching US places. Choose one by clicking, tapping, or using the arrow keys and Enter. You can also enter coordinates or an address directly, or try an example route. The map shows the drive and numbered stops. The summary gives the next fuel stop and total fuel cost. Open **Fuel breakdown** for gallons, prices and costs by station, including the fuel assumed on board at departure.
 
 ## Requirements and setup
 

@@ -22,6 +22,31 @@ class ApiTests(PlannerTestCase):
         super().setUp()
         self.client = APIClient()
 
+    def test_suggest_places_from_first_letter(self):
+        labels = self.client.get("/api/places/", {"q": "c"}).json()["places"]
+        self.assertEqual(len(labels), 8)
+        self.assertIn("Chicago, IL", labels)
+        self.assertTrue(all(label.startswith("C") for label in labels))
+        labels = self.client.get("/api/places/", {"q": "  las VEGAS "}).json()["places"]
+        self.assertEqual(labels[:2], ["Las Vegas, NV", "Las Vegas, NM"])
+
+    def test_suggest_places_with_state_and_city_aliases(self):
+        for query, label in [
+            ("Springfield, Ill", "Springfield, IL"),
+            ("St. Lou, Missouri", "Saint Louis, MO"),
+            ("Las Vegas NM", "Las Vegas, NM"),
+            ("Sai, MO", "Saint Louis, MO"),
+        ]:
+            with self.subTest(query=query):
+                labels = self.client.get("/api/places/", {"q": query}).json()["places"]
+                self.assertEqual(labels[0], label)
+
+    def test_empty_place_suggestions(self):
+        for query in ("", " ", "41.85,-87.68", "x" * 201, "Chicago, ZZ", "Qzqzqz"):
+            with self.subTest(query=query):
+                response = self.client.get("/api/places/", {"q": query})
+                self.assertEqual(response.json(), {"places": []})
+
     def test_get_and_post_success(self):
         body = FakeResponse(200, load_fixture("osrm_chicago_dallas.json"))
         with patch("planner.services.routing._http_get", return_value=body):

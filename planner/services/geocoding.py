@@ -9,11 +9,12 @@ import time
 import requests
 from django.conf import settings
 from django.core.cache import cache
+from django.db.models import Case, Q, When
 
 from planner.models import Place
 from planner.services.errors import PlannerError
 from planner.services.http import MinInterval, log_request, session
-from planner.services.textnorm import normalize_place, state_code
+from planner.services.textnorm import US_STATES, normalize_place, state_code
 
 _COORDINATE_RE = re.compile(r"^(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$")
 _COUNTRY_RE = re.compile(r",\s*(USA|US|United States)\.?$", re.IGNORECASE)
@@ -68,6 +69,36 @@ def _in_usa(lat: float, lon: float) -> bool:
 def _check_usa(lat: float, lon: float, field: str) -> None:
     if not math.isfinite(lat) or not math.isfinite(lon) or not _in_usa(lat, lon):
         raise _error(422, "OUTSIDE_USA", "The location is outside the USA.", field)
+
+
+def suggest_places(query: str) -> list[str]:
+    """Return up to eight local city/state labels matching a typed prefix."""
+    if len(query) > 200:
+        return []
+    city, comma, region = query.strip().partition(",")
+    key = normalize_place(city)
+    if not key or not any(char.isalpha() for char in key):
+        return []
+
+    matches = Q(key__startswith=key) | Q(name__istartswith=city.strip())
+    if not comma:
+        # Also accept a completed "City ST" without losing multiword city matches.
+        words = city.rsplit(maxsplit=1)
+        if len(words) == 2 and (code := state_code(words[1])):
+            matches |= Q(key=normalize_place(words[0]), state=code)
+    places = Place.objects.filter(matches)
+    region = region.strip().lower()
+    if region:
+        code = state_code(region)
+        states = [code] if code else [
+            abbr for abbr, name in US_STATES.items()
+            if abbr.lower().startswith(region) or name.lower().startswith(region)
+        ]
+        places = places.filter(state__in=states)
+
+    exact_first = Case(When(key=key, then=0), default=1)
+    rows = places.order_by(exact_first, "-zip_count", "name", "state")
+    return [f"{name}, {state}" for name, state in rows.values_list("name", "state")[:8]]
 
 
 def _location_from_place(text: str, field: str) -> ResolvedLocation | None:

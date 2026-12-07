@@ -3,13 +3,15 @@
 from urllib.parse import urlencode
 
 from django.urls import reverse
-from django.http import HttpResponse
+from django.http import HttpRequest, JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_GET
 from rest_framework.response import Response
 from rest_framework.views import APIView, exception_handler
 
 from planner.serializers import RouteRequestSerializer
 from planner.services.errors import PlannerError
+from planner.services.geocoding import suggest_places
 from planner.services.trip import plan_trip
 
 
@@ -67,6 +69,12 @@ class RoutePlanView(APIView):
 
     def post(self, request):
         return self._handle(request.data, request)
+
+
+@require_GET
+def place_suggestions(request: HttpRequest) -> JsonResponse:
+    """List matching local places for a route endpoint field."""
+    return JsonResponse({"places": suggest_places(request.GET.get("q", ""))})
 
 
 def map_page(request):
