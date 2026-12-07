@@ -28,6 +28,8 @@
 - M6.3 final verification and fresh-clone run — 35485fb
 
 ## Repository cleanup
+- M5.2 — 420954d. Three integration suites share the same dataset setup. All 71 tests passed before cleanup and after each milestone. Ruff's F checks, compilation, Django system checks and migration checks passed.
+- Tracked Python and map-template source fell from 3,068 to 2,990 nonblank, non-comment-only lines, counting docstrings. Application code fell from 1,946 to 1,890 and tests from 1,047 to 1,025. Generated migration and entrypoint code remained at 75. All 78 net lines came from removing dead or duplicated code. Applying the same Ruff formatter to both Python snapshots for measurement gave a reduction of 84 lines.
 - M4.1 — 396ebb9. Fuel summaries now share one response definition and map points share one GeoJSON builder. All 71 tests passed, including sparse and infeasible routes. The HTTP comparison matched the baseline. Chrome verified the map, purchase table and suggestions at desktop and phone widths.
 - M3.3 — ffb42f7. Routing and geocoding share the rate-limited GET implementation. Both clients retain independent limiters and error responses. The full 71-test suite passed. A local HTTP comparison matched the original route responses, errors, cache behavior and upstream calls.
 
